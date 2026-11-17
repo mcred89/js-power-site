@@ -1,9 +1,24 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useCalendarDay, WorkoutWeekLabel } from './WorkoutWeekLabel';
+import { createRoutine } from '../data/routines';
+import { buildPlanCalendar } from '../data/planCalendar';
 
 let root;
 let container;
+
+it('labels a pending deload and its recorded history as deload in the calendar display', () => {
+  const routine = createRoutine('profile', 'Plan', {
+    maxSquat: 300, maxPress: 200, maxDead: 400, mesoMode: true, deloadInterval: 1,
+    microCycles: [{ duration: '5 weeks', volume: 'Low' }, { duration: '3 weeks', volume: 'Low' }],
+  });
+  const workout = routine.workouts.find(item => item.isDeload);
+  const calendarWeek = buildPlanCalendar(routine, '2026-11-16').byWorkoutId.get(workout.id);
+  act(() => root.render(<WorkoutWeekLabel workout={workout} calendarWeek={calendarWeek} />));
+  expect(container.textContent).toBe('Cycle 1 · Deload · Week of 12/21/26');
+  act(() => root.render(<WorkoutWeekLabel workout={{ ...workout, completedAt: '2026-12-21' }} calendarWeek={calendarWeek} />));
+  expect(container.textContent).toBe('Cycle 1 · Deload');
+});
 
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;

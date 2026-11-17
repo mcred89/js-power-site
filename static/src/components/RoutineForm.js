@@ -2,6 +2,7 @@ import React, { Component } from 'react';
 import RadioOrCheckGroup from './RadioOrCheckGroup';
 import NumberInput from './NumberInput';
 import LiftProgressionControls from './LiftProgressionControls';
+import DeloadControls from './DeloadControls';
 import { StrongmanCompetitionEditor } from './StrongmanCompetition';
 import { normalizeStrongmanCompetition } from '../data/strongman';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -26,6 +27,7 @@ const defaultFormState = {
   durationChoices: ['3 weeks', '5 weeks'],
   duration: '5 weeks',
   mesoMode: false,
+  deloadInterval: 0,
   maxProgressionMode: 'fixed',
   liftProgressionModes: {},
   microCycles: [
@@ -141,6 +143,12 @@ export class RoutineForm extends Component {
   async handleSubmit(event) {
     event.preventDefault();
     if (this.creating) return;
+    const interval = this.state.deloadInterval;
+    if (this.state.mesoMode && (String(interval).trim() === '' ||
+        !Number.isInteger(Number(interval)) || Number(interval) < 0 || Number(interval) > 100)) {
+      this.setState({ createError: 'Enter a whole number from 1 to 100 for the deload interval, or turn deload weeks off.' });
+      return;
+    }
     let strongmanCompetition;
     try {
       strongmanCompetition = this.props.sharedCompetition || (this.state.includeStrongmanDay
@@ -149,7 +157,11 @@ export class RoutineForm extends Component {
       this.setState({ competitionError: error.message });
       return;
     }
-    const submitted = { ...this.state, strongmanCompetition };
+    const submitted = {
+      ...this.state,
+      deloadInterval: this.state.mesoMode ? Number(interval) : 0,
+      strongmanCompetition,
+    };
     delete submitted.competitionError;
     delete submitted.createError;
     delete submitted.creating;
@@ -280,6 +292,8 @@ export class RoutineForm extends Component {
                 ))}
               </div>
               <button className="add-cycle" type="button" onClick={this.addCycle}>+ Add microcycle</button>
+              <DeloadControls interval={this.state.deloadInterval} cycleCount={this.state.microCycles.length}
+                onChange={deloadInterval => this.setState({ deloadInterval })} />
               <LiftProgressionControls inputs={this.state} onChange={changes => this.setState(changes)} />
             </fieldset>
           )}

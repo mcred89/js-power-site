@@ -144,11 +144,15 @@ describe('source-week migration compatibility', () => {
       format: 'mcilroy-method-backup', version: 20, dataSchemaVersion: 20,
       profiles: [{ id: 'profile' }], routines: [routine, unknown], templates: [template], archives: [],
     };
+    const snapshot = JSON.stringify(original);
     const migrated = migrateBackup(original);
     expect(migrated.routines[1]).toBe(unknown);
-    expect(migrated.templates[0]).toBe(template);
+    expect(migrated.templates[0]).toEqual({ ...template, inputs: { ...template.inputs, deloadInterval: 0 } });
+    expect(migrated.templates[0].inputs).not.toBe(template.inputs);
+    expect(JSON.stringify(original)).toBe(snapshot);
     const restored = parseBackup(exportBackup(migrated.profiles, migrated.routines, migrated.templates));
     expect(restored.routines[0].workouts).toEqual(migrated.routines[0].workouts);
     expect(restored.routines[1]).toEqual(unknown);
+    expect(restored.templates).toEqual(migrated.templates);
   });
 });

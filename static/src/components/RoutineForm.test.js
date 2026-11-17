@@ -2,6 +2,90 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RoutineForm } from './RoutineForm';
 import { validateStrongmanRecord } from '../data/strongman';
+import { createRoutine } from '../data/routines';
+import { exportBackup, parseBackup } from '../data/storageBackup';
+
+it('creates a mesocycle with a configurable deload interval and allows turning it off', () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  const onCreate = jest.fn();
+  act(() => root.render(<RoutineForm initialInputs={{ mesoMode: true }} onCreate={onCreate} />));
+  expect(div.querySelector('[name="deloadEnabled"]').checked).toBe(false);
+  expect(div.querySelector('[name="deloadInterval"]')).toBeNull();
+  act(() => div.querySelector('[name="deloadEnabled"]').click());
+  const interval = div.querySelector('[name="deloadInterval"]');
+  expect(interval.value).toBe('2');
+  expect(div.textContent).toContain('This interval adds no deload weeks to a 2-cycle plan.');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(interval, '1');
+    interval.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  act(() => div.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(onCreate).toHaveBeenLastCalledWith(expect.objectContaining({ deloadInterval: 1 }));
+  act(() => div.querySelector('[name="deloadEnabled"]').click());
+  act(() => div.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(onCreate).toHaveBeenLastCalledWith(expect.objectContaining({ deloadInterval: 0 }));
+  act(() => root.unmount());
+});
+
+it('keeps a saved deload interval when opening a template and hides it for single-cycle plans', () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  act(() => root.render(<RoutineForm initialInputs={{ mesoMode: true, deloadInterval: 3 }} onCreate={() => {}} />));
+  expect(div.querySelector('[name="deloadInterval"]').value).toBe('3');
+  act(() => div.querySelector('[name="mesoMode"]').click());
+  expect(div.querySelector('[name="deloadEnabled"]')).toBeNull();
+  act(() => div.querySelector('[name="mesoMode"]').click());
+  expect(div.querySelector('[name="deloadInterval"]').value).toBe('3');
+  act(() => root.unmount());
+});
+
+it.each(['', '1.5', '101'])('rejects an invalid enabled deload interval (%s) without creating a plan', value => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  const onCreate = jest.fn();
+  act(() => root.render(<RoutineForm initialInputs={{ mesoMode: true, deloadInterval: 2 }} onCreate={onCreate} />));
+  const interval = div.querySelector('[name="deloadInterval"]');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(interval, value);
+    interval.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  act(() => div.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(onCreate).not.toHaveBeenCalled();
+  expect(div.querySelector('[role="alert"]').textContent).toContain('Enter a whole number');
+  expect(div.querySelector('[name="deloadEnabled"]').checked).toBe(true);
+  act(() => root.unmount());
+});
+
+it.each(['', '1.5', '101'])('omits an invalid hidden deload interval (%s) from a single-cycle plan and its backup', value => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  const onCreate = jest.fn();
+  act(() => root.render(<RoutineForm initialInputs={{
+    mesoMode: true, deloadInterval: 2,
+    maxSquat: '315', maxPress: '185', maxDead: '405', mainLiftChoice: 'Low',
+  }} onCreate={onCreate} />));
+  const interval = div.querySelector('[name="deloadInterval"]');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(interval, value);
+    interval.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  act(() => div.querySelector('[name="mesoMode"]').click());
+  act(() => div.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  const submitted = onCreate.mock.calls[0][0];
+  expect(submitted).toMatchObject({ mesoMode: false, deloadInterval: 0 });
+  const routine = createRoutine('profile', 'Single cycle', submitted);
+  const restored = parseBackup(exportBackup([], [routine]));
+  expect(restored.routines[0].inputs.deloadInterval).toBe(0);
+  expect(restored.routines[0].workouts.some(workout => workout.isDeload)).toBe(false);
+  act(() => div.querySelector('[name="mesoMode"]').click());
+  expect(div.querySelector('[name="deloadInterval"]').value).toBe(value);
+  act(() => root.unmount());
+});
 
 it('offers same, fixed, and adaptive mesocycle max progression', () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;

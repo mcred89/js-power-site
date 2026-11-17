@@ -2,6 +2,16 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PlanSetup } from './PlanControls';
 
+it.each([[undefined, 'Off'], [2, 'Every 2 microcycles'], [1, 'Every 1 microcycle']])('shows the saved deload interval (%s)', (deloadInterval, label) => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  act(() => root.render(<PlanSetup routine={{ inputs: { mesoMode: true, deloadInterval } }} />));
+  expect(div.textContent).toContain(`Deload weeks: ${label}`);
+  if (deloadInterval) expect(div.textContent).toContain('except after the final cycle');
+  act(() => root.unmount());
+});
+
 it('shows the effective progression strategy and amount for each lift', () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const div = document.createElement('div');

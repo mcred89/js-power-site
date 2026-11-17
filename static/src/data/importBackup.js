@@ -3,6 +3,7 @@ import { isSupportedRoutine, retireStrongmanData } from './retiredStrongman';
 import { validateStrongmanRecord } from './strongman';
 import { validateProfileCompetitions } from './strongmanCompetitions';
 import { workoutStageKey } from './deletedWorkoutStages';
+import { validateDeloadRecord } from './deloadMigration';
 export { importPlanBatch, activateRoutineImport } from './importPersistence';
 
 const mergeRecord = (local, imported) => ({ ...imported, ...local });
@@ -180,6 +181,7 @@ export const createImportPlan = (backup, profiles, routines, templates = [], arc
     ? retireStrongmanData(backup, { preferScheduled: true }) : backup;
   incoming.profiles.forEach(validateProfileCompetitions);
   [...incoming.routines, ...(incoming.templates || [])].forEach(validateStrongmanRecord);
+  [...incoming.routines, ...(incoming.templates || [])].forEach(validateDeloadRecord);
   const plan = {
     profiles: planStore(incoming.profiles, profiles, 'profile'),
     routines: planStore(incoming.routines, routines, 'routine'),

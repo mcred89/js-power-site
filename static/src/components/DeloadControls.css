@@ -1,0 +1,4 @@
+.deload-controls { min-width:0; }
+.deload-controls > legend { margin-bottom:12px; }
+.deload-controls > .form-field { margin-top:16px; max-width:280px; }
+.deload-controls .number-input { min-width:0; width:100%; }

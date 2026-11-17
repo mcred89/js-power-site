@@ -93,6 +93,20 @@ describe('routine exports', () => {
     expect(markdown).toContain('- Squat: 325 lb · 4 × 6');
   });
 
+  it('labels scheduled deloads in CSV and Markdown without adding one at the end', () => {
+    const inputs = {
+      ...routine, mesoMode: true, deloadInterval: 1,
+      microCycles: [{ duration: '3 weeks', volume: 'Low' }, { duration: '3 weeks', volume: 'High' }],
+    };
+    const markdown = routineToMarkdown(inputs);
+    expect(markdown.match(/### Deload week/g)).toHaveLength(1);
+    expect(markdown).toContain('- Squat: 250 lb · 3 × 5');
+    expect(markdown.split('## Microcycle 2:')[1]).not.toContain('Deload');
+    const csv = routineToCsv(inputs);
+    expect(csv).toContain('"1","Deload","1","Squat","Squat","250","3 × 5"');
+    expect(csv).not.toContain('"2","Deload"');
+  });
+
   it('labels only adaptive lift maxes as projected in mixed-strategy exports', () => {
     const markdown = routineToMarkdown({
       ...routine,

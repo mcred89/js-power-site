@@ -3,12 +3,14 @@ import { hasExerciseOverrides, isRemovedByShortening, regenerateFutureWorkouts }
 import { applyBatch } from './storage';
 import { getSavedWorkoutWeekIndex, isRescheduledCycle, withUpdatedWeekGroups } from './cycleShortening';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
+import { deloadIntervalChanged } from './deload';
 
 const liftKeys = ['squat', 'press', 'deadlift'];
 const editableKeys = [
   'maxSquat', 'maxPress', 'maxDead',
   'maxProgressionMode', 'squatIncrement', 'pressIncrement', 'deadliftIncrement',
   'mainLiftChoice', 'includeBackoffSets', 'pressWeakPoint', 'deadliftWeakPoint',
+  'deloadInterval',
   ...liftKeys.flatMap(lift => [
     `${lift}EventEnabled`, `${lift}EventMovement`, `${lift}EventSets`, `${lift}EventReps`,
     `${lift}TabataEnabled`,
@@ -49,6 +51,10 @@ const updatedInputs = (original, changes) => {
   editableKeys.forEach(key => {
     if (has(changes, key) && changes[key] !== undefined) inputs[key] = changes[key];
   });
+  if (inputs.deloadInterval !== undefined) {
+    validateNumber(inputs.deloadInterval, 'Deload interval', 0, 100, true);
+    inputs.deloadInterval = Number(inputs.deloadInterval);
+  }
   if (has(changes, 'liftProgressionModes') && changes.liftProgressionModes !== undefined) {
     const modes = changes.liftProgressionModes;
     if (!modes || typeof modes !== 'object' || Array.isArray(modes)) {
@@ -185,10 +191,11 @@ export const getPlanUpdateSummary = (routine, updatedRoutine) => {
   const loggedIds = new Set((routine.strongmanLog || []).map(entry => entry.workoutId));
   const futureWeeks = new Map();
   updatedRoutine.workouts.forEach(workout => {
-    if (workout.completedAt || workout.skippedAt || !isRescheduledCycle(routine.inputs, updatedRoutine.inputs, workout.cycleIndex)) return;
+    if (workout.completedAt || workout.skippedAt || (!deloadIntervalChanged(routine.inputs, updatedRoutine.inputs) &&
+        !isRescheduledCycle(routine.inputs, updatedRoutine.inputs, workout.cycleIndex))) return;
     const weekIndex = getSavedWorkoutWeekIndex(updatedRoutine, workout) ?? workout.weekIndex;
     const key = `${workout.cycleIndex}:${weekIndex}`;
-    if (!futureWeeks.has(key)) futureWeeks.set(key, { cycleLabel: workout.cycleLabel, weekLabel: `Week ${weekIndex + 1}`, workouts: [] });
+    if (!futureWeeks.has(key)) futureWeeks.set(key, { cycleLabel: workout.cycleLabel, weekLabel: workout.isDeload ? 'Deload' : `Week ${weekIndex + 1}`, workouts: [] });
     futureWeeks.get(key).workouts.push(workout.name);
   });
   return routine.workouts.reduce((summary, workout) => {

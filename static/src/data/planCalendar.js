@@ -68,13 +68,13 @@ const indexFrom = (index, label, prefix, maximum) => {
 
 const workoutIndices = workout => ({
   cycle: indexFrom(workout.cycleIndex, workout.cycleLabel, 'Cycle', MAX_CYCLE_INDEX),
-  week: indexFrom(workout.weekIndex, workout.weekLabel, 'Week', 4),
+  week: indexFrom(workout.weekIndex, workout.weekLabel, 'Week', workout.isDeload === true ? 5 : 4),
 });
 
 export const workoutWeekText = workout => {
   if (!workout) return '';
   const { cycle, week } = workoutIndices(workout);
-  return `${workout.cycleLabel || cycle > 0 ? `Cycle ${cycle + 1} · ` : ''}Week ${week + 1}`;
+  return `${workout.cycleLabel || cycle > 0 ? `Cycle ${cycle + 1} · ` : ''}${workout.isDeload === true ? 'Deload' : `Week ${week + 1}`}`;
 };
 
 // Dates remain derived from the queue and recorded activity. Calendar estimates
@@ -130,7 +130,8 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
         week: {
           key,
           cycleLabel: showCycles ? `Cycle ${cycle + 1}` : null,
-          weekLabel: `Week ${week + 1}`,
+          weekLabel: days.some(workout => workout.isDeload === true) ? 'Deload' : `Week ${week + 1}`,
+          ...(days.some(workout => workout.isDeload === true) ? { isDeload: true } : {}),
           start: completed ? monday(earliest(activity)) : null,
           end: completed ? addDays(monday(latest(completions) || latest(activity)), 6) : null,
           completed,

@@ -1,12 +1,16 @@
 import { getCycleWeekGroups } from './cycleShortening';
+import { hasDeloadAfterCycle } from './deload';
 
 const names = ['Squat', 'Press', 'Deadlift', 'Strongman'];
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
-export const workoutStageKey = workout => names.includes(workout?.name) &&
-  Number.isInteger(workout.cycleIndex) && workout.cycleIndex >= 0 &&
-  Number.isInteger(workout.sourceWeek) && workout.sourceWeek >= 0 && workout.sourceWeek < 5
-  ? `${workout.cycleIndex}:${workout.name}:${workout.sourceWeek}` : null;
+export const workoutStageKey = workout => {
+  if (!names.includes(workout?.name) || !Number.isInteger(workout.cycleIndex) || workout.cycleIndex < 0) return null;
+  if (workout.isDeload === true) return workout.sourceWeek === 5 && workout.name !== 'Strongman'
+    ? `${workout.cycleIndex}:${workout.name}:deload` : null;
+  return Number.isInteger(workout.sourceWeek) && workout.sourceWeek >= 0 && workout.sourceWeek < 5
+    ? `${workout.cycleIndex}:${workout.name}:${workout.sourceWeek}` : null;
+};
 
 // Missing days from the currently configured schedule are deliberate deletions.
 // Days omitted by a compressed week are not, and may be restored on expansion.
@@ -24,6 +28,10 @@ export const addDeletedWorkoutStages = record => {
   const existing = new Set(record.workouts.map(workoutStageKey).filter(Boolean));
   const deletedWorkoutStages = [];
   cycles.forEach((cycle, cycleIndex) => {
+    if (hasDeloadAfterCycle(record.inputs, cycleIndex)) ['Squat', 'Press', 'Deadlift'].forEach(name => {
+      const key = `${cycleIndex}:${name}:deload`;
+      if (!existing.has(key)) deletedWorkoutStages.push(key);
+    });
     getCycleWeekGroups(record.inputs, cycleIndex, record.cycleWeekGroups).forEach(group => {
       group.forEach((sourceWeek, index) => {
         const scheduled = ['Squat', 'Press'];

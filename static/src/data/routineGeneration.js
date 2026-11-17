@@ -1,5 +1,6 @@
 import { TABATA_PRESCRIPTION } from './tabata';
 import { getCycleWeekGroups } from './cycleShortening';
+import { hasDeloadAfterCycle } from './deload';
 
 const percentages = {
   Low: [{ percent: .65, reps: '4 × 6' }, { percent: .7, reps: '4 × 5' }, { percent: .75, reps: '4 × 4' }, { percent: .8, reps: '4 × 3' }, { percent: .85, reps: '4 × 2' }],
@@ -112,6 +113,13 @@ export const buildRoutinePlan = (props, resolvedCycleMaxes = [], cycleWeekGroups
         exercises: getExercises(day, routineProps),
       }))
     ));
+    if (hasDeloadAfterCycle(props, cycleIndex)) weeks.push(days.map((day, dayIndex) => ({
+      name: day.lift,
+      sourceWeek: 5,
+      isDeload: true,
+      dayNumber: dayIndex + 1,
+      exercises: [{ movement: day.lift, weight: roundToFive(effectiveMaxes[day.max] * .5), prescription: '3 × 5' }],
+    })));
     return { ...cycle, effectiveMaxes, routineProps, weeks };
   });
 };

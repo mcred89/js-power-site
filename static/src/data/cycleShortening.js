@@ -24,6 +24,9 @@ export const getCycleWeekGroups = (inputs, cycleIndex, cycleWeekGroups = {}) => 
 // saved by the old shortening bug. Forecast them using the saved schedule only
 // when a valid explicit grouping and a known training stage are available.
 export const getSavedWorkoutWeekIndex = (routine, workout) => {
+  if (workout.isDeload === true && workout.sourceWeek === 5 && Number.isInteger(workout.cycleIndex) && workout.cycleIndex >= 0) {
+    return getCycleWeekGroups(routine.inputs, workout.cycleIndex, routine.cycleWeekGroups).length;
+  }
   const groups = routine?.cycleWeekGroups?.[workout.cycleIndex];
   if (!Number.isInteger(workout.cycleIndex) || workout.cycleIndex < 0 ||
       !Number.isInteger(workout.sourceWeek) || workout.sourceWeek < 0 || workout.sourceWeek > 4 ||
@@ -58,9 +61,9 @@ export const withUpdatedWeekGroups = (routine, inputs) => {
     // Only wholly untouched weeks beyond the latest activity change length.
     const groups = getCycleWeekGroups(routine.inputs, cycleIndex, routine.cycleWeekGroups);
     const latestActivity = routine.workouts.reduce((latest, workout) => (
-      workout.cycleIndex === cycleIndex && Number.isInteger(workout.sourceWeek) &&
-      workout.sourceWeek >= 0 && workout.sourceWeek < 5 && isRecordedWorkout(routine, workout)
-        ? Math.max(latest, groups.findIndex(group => group.includes(workout.sourceWeek))) : latest
+      workout.cycleIndex === cycleIndex && isRecordedWorkout(routine, workout)
+        ? Math.max(latest, workout.isDeload === true ? groups.length - 1 :
+          groups.findIndex(group => group.includes(workout.sourceWeek))) : latest
     ), -1);
     const preserved = groups.slice(0, latestActivity + 1);
     const remaining = groups.slice(latestActivity + 1).flat();

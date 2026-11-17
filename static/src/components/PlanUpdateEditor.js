@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import NumberInput from './NumberInput';
 import LiftProgressionControls from './LiftProgressionControls';
+import DeloadControls, { describeDeloadInterval } from './DeloadControls';
 import { getLiftProgressionMode } from '../data/routineGeneration';
 import { getPlanUpdateSummary, updateRoutinePlan } from '../data/routineUpdates';
 import { buildPlanCalendar, formatCalendarDate, localDateKey } from '../data/planCalendar';
@@ -38,6 +39,7 @@ const accessoryChoices = {
 const initialDraft = inputs => ({
   ...inputs,
   maxProgressionMode: inputs.maxProgressionMode || 'fixed',
+  deloadInterval: inputs.deloadInterval ?? 0,
   liftProgressionModes: { ...inputs.liftProgressionModes },
   squatIncrement: inputs.squatIncrement ?? 0,
   pressIncrement: inputs.pressIncrement ?? 0,
@@ -80,6 +82,7 @@ const describeChanges = (before, after) => {
   }
   lifts.forEach(({ key, label }) => add(`${label} day Strongman`, eventDescription(before, key), eventDescription(after, key)));
   if (after.mesoMode) {
+    add('Deload weeks', describeDeloadInterval(before.deloadInterval), describeDeloadInterval(after.deloadInterval));
     after.microCycles.forEach((cycle, index) => {
       add(`Cycle ${index + 1} duration`, before.microCycles[index].duration, cycle.duration);
       add(`Cycle ${index + 1} volume`, before.microCycles[index].volume, cycle.volume);
@@ -160,6 +163,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
   const shortening = cycles.some((cycle, index) => cycle.duration === '3 weeks' && originalCycles[index].duration === '5 weeks');
   const lengthening = cycles.some((cycle, index) => cycle.duration === '5 weeks' && originalCycles[index].duration === '3 weeks');
   const durationChanged = shortening || lengthening;
+  const deloadChanged = Number(original.deloadInterval) !== Number(draft.deloadInterval);
+  const scheduleChanged = durationChanged || deloadChanged;
   const unfinishedCycles = new Set(routine.workouts.filter(workout => !workout.completedAt && !workout.skippedAt).map(workout => workout.cycleIndex));
   const canLengthenFutureCycles = cycles.some((cycle, index) => unfinishedCycles.has(index) && cycle.duration !== '5 weeks');
   const lengthenFutureCycles = () => {
@@ -169,8 +174,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
     }));
     setError('');
   };
-  const calendarBefore = review && durationChanged ? buildPlanCalendar(routine, calendarDay) : null;
-  const calendarAfter = review && durationChanged ? buildPlanCalendar(review.routine, calendarDay) : null;
+  const calendarBefore = review && scheduleChanged ? buildPlanCalendar(routine, calendarDay) : null;
+  const calendarAfter = review && scheduleChanged ? buildPlanCalendar(review.routine, calendarDay) : null;
 
   return (
     <section className="plan-update-editor" aria-labelledby="plan-update-heading" aria-busy={saving}>
@@ -216,7 +221,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
             {localDateKey(calendarBefore.end) === localDateKey(calendarAfter.end) &&
               calendarBefore.remainingWeeks === calendarAfter.remainingWeeks && <p className="field-help">The estimated end stays the same because the remaining schedule still spans the same number of weeks. Started and recorded weeks are kept.</p>}
           </section>}
-          {durationChanged && review.futureWeeks?.length > 0 && <section className="plan-update-schedule" aria-label="Remaining workout schedule">
+          {scheduleChanged && review.futureWeeks?.length > 0 && <section className="plan-update-schedule" aria-label="Remaining workout schedule">
             <h2 className="plan-update-subheading">Remaining workout schedule</h2>
             <ol>
               {review.futureWeeks.map((week, index) => <li key={index}>
@@ -229,7 +234,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
           <p className="plan-update-note">{review.preservedOverrides > 0 ? `${review.preservedOverrides} individual exercise ${review.preservedOverrides === 1 ? 'customization stays' : 'customizations stay'} in place on remaining workouts. ` : ''}Individual exercise edits on remaining workouts are kept, including customized exercises whose plan option you turn off. Edit those exercises from the workout if needed.</p>
           {shortening && <p className="plan-update-note">Remaining workouts keep their order. Only untouched weeks after your latest recorded or started workout are combined. Earlier weeks keep their original schedule, so the total cycle may span more than three calendar weeks.</p>}
           {lengthening && <p className="plan-update-note">Lengthened cycles keep recorded or started weeks and all earlier weeks on their existing schedule. Only untouched later weeks are split into separate weeks, restoring omitted Deadlift and dedicated Strongman days. A cycle already underway may span fewer than five calendar weeks.</p>}
-          {!durationChanged && <p className="plan-update-note">Your workout order and cycle schedule stay the same.</p>}
+          {deloadChanged && <p className="plan-update-note">Deload changes apply to upcoming cycle breaks. Recorded or started deload weeks and earlier training stay in place. No deload is added after the final cycle.</p>}
+          {!scheduleChanged && <p className="plan-update-note">Your workout order and cycle schedule stay the same.</p>}
           {error && <p className="plan-update-error" role="alert">{error}</p>}
           <div className="plan-update-actions">
             <button type="button" className="primary-button" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save update'}</button>
@@ -302,6 +308,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
               ))}
             </div>
           </fieldset>
+          {draft.mesoMode && <DeloadControls interval={draft.deloadInterval} cycleCount={draft.microCycles.length}
+            onChange={deloadInterval => { setDraft(current => ({ ...current, deloadInterval })); setError(''); }} />}
           <fieldset className="plan-update-group">
             <legend>Volume and accessories</legend>
             <div className="plan-update-volumes">

@@ -39,7 +39,8 @@ export const createRoutine = (profileId, name, inputs, resolvedCycleMaxes = [], 
           cycleLabel: inputs.mesoMode ? `Cycle ${cycleIndex + 1}` : null,
           weekIndex,
           sourceWeek: day.sourceWeek,
-          weekLabel: `Week ${weekIndex + 1}`,
+          ...(day.isDeload ? { isDeload: true } : {}),
+          weekLabel: day.isDeload ? 'Deload' : `Week ${weekIndex + 1}`,
           name: day.name,
           effectiveMaxes: { ...cycle.effectiveMaxes },
           completedAt: null,
@@ -61,6 +62,7 @@ export const createRoutine = (profileId, name, inputs, resolvedCycleMaxes = [], 
     name,
     inputs: {
       ...inputs,
+      deloadInterval: Number(inputs.deloadInterval || 0),
       strongmanCompetition: inputs.strongmanCompetition
         ? JSON.parse(JSON.stringify(inputs.strongmanCompetition)) : null,
       ...(inputs.liftProgressionModes ? { liftProgressionModes: { ...inputs.liftProgressionModes } } : {}),
@@ -510,6 +512,7 @@ export const adaptiveCycleMaxes = routine => {
   const bestByCycle = Array.from({ length: cycleCount }, () => ({}));
   const floorByCycle = Array.from({ length: cycleCount }, () => ({}));
   (routine.workouts || []).forEach(workout => {
+    if (workout.isDeload) return;
     const floor = floorByCycle[workout.cycleIndex];
     const maxKey = maxKeyForLift[workout.name];
     const snapshotMax = Number(workout.effectiveMaxes?.[maxKey]);
@@ -544,7 +547,7 @@ export const adaptiveStatusForWorkout = (routine, workout) => {
   if (!routine?.inputs?.mesoMode || !workout?.cycleIndex || !maxKey ||
       getLiftProgressionMode(routine.inputs, workout.name.toLowerCase()) !== MAX_PROGRESSION_MODES.ADAPTIVE) return null;
   const previousIndex = workout.cycleIndex - 1;
-  const previous = routine.workouts.filter(item => item.cycleIndex === previousIndex);
+  const previous = routine.workouts.filter(item => item.cycleIndex === previousIndex && !item.isDeload);
   const allComplete = previous.length > 0 && previous.every(item => item.completedAt);
   const maxes = adaptiveCycleMaxes(routine);
   const improved = maxes[workout.cycleIndex]?.[maxKey] > maxes[previousIndex]?.[maxKey];

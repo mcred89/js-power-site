@@ -12,9 +12,10 @@ import { migrateStrongmanCompetitions, validateProfileCompetitions } from './str
 import { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 import { repairShortenedCycles } from './cycleShorteningRepair';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
+import { addArchivedDeloadInterval, addDeloadInterval, validateDeloadRecord } from './deloadMigration';
 
 // Backup preparation runs in the on-demand data task worker, outside startup.
-export const BACKUP_VERSION = 24;
+export const BACKUP_VERSION = 25;
 
 const addArchivedDeletedWorkoutStages = archives => {
   if (!Array.isArray(archives)) return archives;
@@ -22,6 +23,12 @@ const addArchivedDeletedWorkoutStages = archives => {
     const record = addDeletedWorkoutStages(archive?.record);
     return record === archive?.record ? archive : { ...archive, record };
   });
+  return migrated.every((archive, index) => archive === archives[index]) ? archives : migrated;
+};
+
+const addArchivedDeloadIntervals = archives => {
+  if (!Array.isArray(archives)) return archives;
+  const migrated = archives.map(addArchivedDeloadInterval);
   return migrated.every((archive, index) => archive === archives[index]) ? archives : migrated;
 };
 
@@ -169,6 +176,14 @@ export const backupMigrations = {
     templates: Array.isArray(backup.templates) ? backup.templates.map(addDeletedWorkoutStages) : backup.templates,
     archives: addArchivedDeletedWorkoutStages(backup.archives),
   }),
+  25: backup => ({
+    ...backup,
+    version: 25,
+    dataSchemaVersion: 25,
+    routines: Array.isArray(backup.routines) ? backup.routines.map(addDeloadInterval) : backup.routines,
+    templates: Array.isArray(backup.templates) ? backup.templates.map(addDeloadInterval) : backup.templates,
+    archives: addArchivedDeloadIntervals(backup.archives),
+  }),
 };
 
 export const migrateBackup = original => {
@@ -209,6 +224,7 @@ export const parseBackup = contents => {
     throw new Error('This is not a supported McIlroy Method backup.');
   }
   [...backup.routines, ...backup.templates].forEach(validateStrongmanRecord);
+  [...backup.routines, ...backup.templates].forEach(validateDeloadRecord);
   backup.profiles.forEach(validateProfileCompetitions);
   return backup;
 };

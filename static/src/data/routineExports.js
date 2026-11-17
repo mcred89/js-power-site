@@ -6,7 +6,7 @@ export const routineToCsv = props => {
   const rows = [['Microcycle', 'Week', 'Day', 'Session', 'Movement', 'Weight (lb)', 'Prescription']];
   buildRoutinePlan(props).forEach((cycle, cycleIndex) => cycle.weeks.forEach((week, weekIndex) => {
     week.forEach(day => day.exercises.forEach(exercise => rows.push([
-      cycleIndex + 1, weekIndex + 1, day.dayNumber, day.name,
+      cycleIndex + 1, day.isDeload ? 'Deload' : weekIndex + 1, day.dayNumber, day.name,
       exercise.movement, exercise.weight, exercise.prescription,
     ])));
   }));
@@ -27,7 +27,7 @@ export const routineToMarkdown = props => buildRoutinePlan(props).map((cycle, cy
       const exercises = day.exercises.map(exercise => `- ${exercise.movement}${exercise.weight !== '' ? `: ${exercise.weight} lb` : ''}${exercise.prescription ? ` · ${exercise.prescription}` : ''}`).join('\n');
       return `#### Day ${day.dayNumber}: ${day.name}\n\n${exercises}`;
     }).join('\n\n');
-    return `### Week ${weekIndex + 1}\n\n${sessions}`;
+    return `### ${week[0]?.isDeload ? 'Deload week' : `Week ${weekIndex + 1}`}\n\n${sessions}`;
   }).join('\n\n');
   return `${heading}\n\n${weeks}`;
 }).join('\n\n---\n\n');

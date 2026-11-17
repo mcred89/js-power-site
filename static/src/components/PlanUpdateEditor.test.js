@@ -42,6 +42,40 @@ const fill = (name, value, cycleIndex) => {
   });
 };
 
+it('reviews adding deload weeks with the revised dates and saves the chosen interval', async () => {
+  const routine = createRoutine('profile', 'Deload plan', {
+    ...inputs, mesoMode: true,
+    microCycles: Array.from({ length: 4 }, () => ({ duration: '3 weeks', volume: 'Low' })),
+  });
+  const onSave = jest.fn().mockResolvedValue(undefined);
+  act(() => root.render(<PlanUpdateEditor routine={routine} onSave={onSave} onCancel={() => {}} />));
+  click(container.querySelector('[name="deloadEnabled"]'));
+  expect(container.querySelector('[name="deloadInterval"]').value).toBe('2');
+  review();
+  expect(container.querySelector('.plan-update-changes').textContent).toContain('Deload weeksFromOffToEvery 2 microcycles');
+  expect(container.querySelector('.plan-update-impact').textContent).toContain('3 future workouts will be added');
+  expect(container.querySelector('.plan-update-dates').textContent).toContain('12 weeks remaining');
+  expect(container.querySelector('.plan-update-dates').textContent).toContain('13 weeks remaining');
+  expect(container.querySelector('.plan-update-schedule').textContent).toContain('Deload');
+  expect(container.textContent).not.toContain('Your workout order and cycle schedule stay the same.');
+  await act(async () => button('Save update').click());
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ deloadInterval: 2 }));
+});
+
+it('reviews removing future deloads and their effect on the estimated end', () => {
+  const routine = createRoutine('profile', 'Deload plan', {
+    ...inputs, mesoMode: true, deloadInterval: 1,
+    microCycles: [{ duration: '3 weeks', volume: 'Low' }, { duration: '3 weeks', volume: 'Low' }],
+  });
+  act(() => root.render(<PlanUpdateEditor routine={routine} onSave={() => {}} onCancel={() => {}} />));
+  click(container.querySelector('[name="deloadEnabled"]'));
+  review();
+  expect(container.querySelector('.plan-update-changes').textContent).toContain('Deload weeksFromEvery 1 microcycleToOff');
+  expect(container.querySelector('.plan-update-impact').textContent).toContain('3 unstarted workouts will be removed');
+  expect(container.querySelector('.plan-update-dates').textContent).toContain('7 weeks remaining');
+  expect(container.querySelector('.plan-update-dates').textContent).toContain('6 weeks remaining');
+});
+
 it.each([
   [0, false, 'Before11/01/265 weeks remainingAfter10/18/263 weeks remaining', false],
   [3, false, 'Before10/11/262 weeks remainingAfter10/04/261 week remaining', false],

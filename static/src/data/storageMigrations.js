@@ -6,8 +6,9 @@ import { migrateStrongmanCompetitions } from './strongmanCompetitions';
 import { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 import { repairShortenedCycles } from './cycleShorteningRepair';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
+import { addArchivedDeloadInterval, addDeloadInterval } from './deloadMigration';
 
-export const DATABASE_VERSION = 24;
+export const DATABASE_VERSION = 25;
 
 export { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 
@@ -354,6 +355,11 @@ export const databaseMigrations = {
       const record = addDeletedWorkoutStages(archive?.record);
       return record === archive?.record ? archive : { ...archive, record };
     },
+  }, done),
+  25: ({ transaction, done }) => migrateRecordStores(transaction, 25, {
+    routines: addDeloadInterval,
+    templates: addDeloadInterval,
+    archives: addArchivedDeloadInterval,
   }, done),
 };
 

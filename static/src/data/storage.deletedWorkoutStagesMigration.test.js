@@ -38,12 +38,12 @@ const write = (database, records) => new Promise((resolve, reject) => {
   transaction.onabort = () => reject(transaction.error);
 });
 
-it('creates a version 24 database and retains explicit deletion tracking across reopen', async () => {
+it('creates a current database and retains explicit deletion tracking across reopen', async () => {
   const factory = new IDBFactory();
   let database = await open(factory, 'fresh-deletion-tracking', DATABASE_VERSION);
-  expect(database.version).toBe(24);
+  expect(database.version).toBe(DATABASE_VERSION);
   expect([...database.objectStoreNames]).toEqual(['archives', 'metadata', 'profiles', 'routines', 'templates']);
-  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: 24 });
+  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: DATABASE_VERSION });
   const plan = createRoutine('profile', 'New plan', {
     maxSquat: 315, maxPress: 185, maxDead: 405, mainLiftChoice: 'Low', duration: '5 weeks',
   });
@@ -98,7 +98,7 @@ it('purely migrates version 23 backups and keeps inferred manual deletions throu
   };
   const snapshot = JSON.stringify(original);
   const migrated = migrateBackup(original);
-  expect(migrated).toEqual(backupMigrations[24](original));
+  expect(migrated).toEqual(backupMigrations[25](backupMigrations[24](original)));
   expect(migrated).toMatchObject({ version: BACKUP_VERSION, dataSchemaVersion: DATABASE_VERSION, extension: original.extension });
   expect(migrated.routines[0]).toEqual({ ...plan, deletedWorkoutStages: ['0:Deadlift:1'] });
   expect(migrated.routines[1]).toBe(unknown);
