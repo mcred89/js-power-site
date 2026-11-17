@@ -7,8 +7,9 @@ import { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 import { repairShortenedCycles } from './cycleShorteningRepair';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
 import { addArchivedDeloadInterval, addDeloadInterval } from './deloadMigration';
+import { convertArchivedDeloadsToRest, convertDeloadsToRest } from './restDeloadMigration';
 
-export const DATABASE_VERSION = 25;
+export const DATABASE_VERSION = 26;
 
 export { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 
@@ -360,6 +361,11 @@ export const databaseMigrations = {
     routines: addDeloadInterval,
     templates: addDeloadInterval,
     archives: addArchivedDeloadInterval,
+  }, done),
+  26: ({ transaction, done }) => migrateRecordStores(transaction, 26, {
+    routines: convertDeloadsToRest,
+    templates: convertDeloadsToRest,
+    archives: convertArchivedDeloadsToRest,
   }, done),
 };
 

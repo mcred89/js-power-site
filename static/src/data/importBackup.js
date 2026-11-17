@@ -4,6 +4,7 @@ import { validateStrongmanRecord } from './strongman';
 import { validateProfileCompetitions } from './strongmanCompetitions';
 import { workoutStageKey } from './deletedWorkoutStages';
 import { validateDeloadRecord } from './deloadMigration';
+import { convertArchivedDeloadsToRest, convertDeloadsToRest } from './restDeloadMigration';
 export { importPlanBatch, activateRoutineImport } from './importPersistence';
 
 const mergeRecord = (local, imported) => ({ ...imported, ...local });
@@ -109,6 +110,11 @@ const mergeRoutine = (local, imported) => {
   ].sort((left, right) => (left.sequence || 0) - (right.sequence || 0));
   const restoredStages = new Set(workouts.map(workoutStageKey).filter(Boolean));
   const deletions = [local.deletedWorkoutStages, imported.deletedWorkoutStages].filter(Array.isArray);
+  const retired = [local.retiredDeloadWorkouts, imported.retiredDeloadWorkouts].filter(Array.isArray);
+  const retiredDeloadWorkouts = [];
+  retired.flat().forEach(workout => {
+    if (!retiredDeloadWorkouts.some(existing => serializedRecordsEqual(existing, workout))) retiredDeloadWorkouts.push(workout);
+  });
   return {
     ...mergeRecord(local, imported),
     // Keep deletion intent from both copies, but an explicitly restored workout
@@ -117,6 +123,7 @@ const mergeRoutine = (local, imported) => {
       deletedWorkoutStages: [...new Set(deletions.flat())].filter(key => !restoredStages.has(key)),
     } : {}),
     ...(hasStrongmanLog ? { strongmanLog } : {}),
+    ...(retired.length ? { retiredDeloadWorkouts } : {}),
     workouts: reconcileStrongmanQueues(workouts, strongmanLog),
   };
 };
@@ -177,8 +184,15 @@ const reconcileProfile = (profile, routines) => {
 };
 
 export const createImportPlan = (backup, profiles, routines, templates = [], archives = []) => {
-  const incoming = [...backup.routines, ...(backup.templates || [])].some(record => !isSupportedRoutine(record))
+  const supported = [...backup.routines, ...(backup.templates || [])].some(record => !isSupportedRoutine(record))
     ? retireStrongmanData(backup, { preferScheduled: true }) : backup;
+  [...supported.routines, ...(supported.templates || [])].forEach(validateDeloadRecord);
+  const incoming = {
+    ...supported,
+    routines: supported.routines.map(convertDeloadsToRest),
+    templates: (supported.templates || []).map(convertDeloadsToRest),
+    archives: (supported.archives || []).map(convertArchivedDeloadsToRest),
+  };
   incoming.profiles.forEach(validateProfileCompetitions);
   [...incoming.routines, ...(incoming.templates || [])].forEach(validateStrongmanRecord);
   [...incoming.routines, ...(incoming.templates || [])].forEach(validateDeloadRecord);

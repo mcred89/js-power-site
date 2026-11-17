@@ -84,9 +84,14 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
   if (!workouts.length) return null;
   const configuredCycles = routine.inputs?.mesoMode ? routine.inputs.microCycles : [routine.inputs || {}];
   const cycles = Array.isArray(configuredCycles) ? configuredCycles.slice(0, MAX_CYCLE_INDEX + 1) : [];
-  const lengths = new Map(cycles.map((cycle, index) => [index,
+  const restCycles = new Set((routine.deloadRestCycles || []).filter(index =>
+    Number.isInteger(index) && index >= 0 && index < cycles.length - 1));
+  const trainingLengths = new Map(cycles.map((cycle, index) => [index,
     ['3 weeks', '5 weeks'].includes(cycle?.duration)
       ? getCycleWeekGroups(routine.inputs, index, routine.cycleWeekGroups).length : 0,
+  ]));
+  const lengths = new Map(cycles.map((cycle, index) => [index,
+    trainingLengths.get(index) + (restCycles.has(index) ? 1 : 0),
   ]));
   const workoutIds = new Set(workouts.map(workout => workout.id));
   const loggedActivity = new Map();
@@ -117,6 +122,8 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
     for (let week = 0; week < lengths.get(cycle); week += 1) {
       const key = `${cycle}:${week}`;
       const days = groups.get(key)?.workouts || [];
+      const isRestWeek = days.length === 0 && restCycles.has(cycle) && week === trainingLengths.get(cycle);
+      const isDeload = isRestWeek || days.some(workout => workout.isDeload === true);
       const activity = days.flatMap(workout => [
         localDay(workout.session?.startedAt), localDay(workout.completedAt), ...(loggedActivity.get(workout.id) || []),
       ]).filter(Boolean);
@@ -130,8 +137,9 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
         week: {
           key,
           cycleLabel: showCycles ? `Cycle ${cycle + 1}` : null,
-          weekLabel: days.some(workout => workout.isDeload === true) ? 'Deload' : `Week ${week + 1}`,
-          ...(days.some(workout => workout.isDeload === true) ? { isDeload: true } : {}),
+          weekLabel: isDeload ? 'Deload' : `Week ${week + 1}`,
+          ...(isDeload ? { isDeload: true } : {}),
+          ...(isRestWeek ? { isRestWeek: true } : {}),
           start: completed ? monday(earliest(activity)) : null,
           end: completed ? addDays(monday(latest(completions) || latest(activity)), 6) : null,
           completed,
@@ -146,10 +154,30 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
   const first = entries.findIndex(entry => !entry.week.empty);
   const last = entries.reduce((index, entry, position) => entry.week.empty ? index : position, first);
   const visible = entries.slice(first, last + 1);
-  const pending = visible.filter(entry => !entry.week.empty && !entry.week.completed);
+  const todayDate = localDay(today);
+  visible.forEach(entry => {
+    if (!entry.week.isRestWeek) return;
+    const laterActivity = visible.some(later => later.ordinal > entry.ordinal && later.activity.length);
+    if (laterActivity) {
+      entry.week.completed = true;
+      return;
+    }
+    const earlier = visible.filter(previous => previous.ordinal < entry.ordinal && !previous.week.empty);
+    const previous = earlier[earlier.length - 1];
+    if (previous && earlier.every(item => item.week.completed) && previous.activity.length) {
+      // A zero-workout week advances with the calendar. Anchor it to recorded
+      // training so reopening the app cannot restart the rest week indefinitely.
+      const finalActivity = latest(earlier.flatMap(item => item.activity));
+      entry.week.start = addDays(monday(finalActivity), (entry.ordinal - previous.ordinal) * 7);
+      entry.week.end = addDays(entry.week.start, 6);
+      entry.fixedRestDate = true;
+      entry.week.completed = Boolean(todayDate && todayDate > entry.week.end);
+    }
+  });
+  const pending = visible.filter(entry => (!entry.week.empty || entry.week.isRestWeek) && !entry.week.completed);
   const current = pending[0];
   const finalPending = pending[pending.length - 1];
-  let anchor = monday(today);
+  let anchor = current?.fixedRestDate ? current.week.start : monday(today);
   if (current && !current.activity.length) {
     const previous = visible.filter(entry => entry.ordinal < current.ordinal && entry.week.completed && entry.activity.length).pop();
     if (previous) {
@@ -161,7 +189,7 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
   }
   if (current) {
     visible.forEach(entry => {
-      if (!entry.week.completed && entry.ordinal >= current.ordinal && entry.ordinal <= finalPending.ordinal) {
+      if (!entry.week.completed && !entry.fixedRestDate && entry.ordinal >= current.ordinal && entry.ordinal <= finalPending.ordinal) {
         // Any started week is current work, even when an earlier queue entry
         // remains unfinished. Untouched weeks retain their ordinal projection.
         entry.week.start = entry.activity.length ? monday(today) : addDays(anchor, (entry.ordinal - current.ordinal) * 7);
@@ -191,5 +219,7 @@ export const buildPlanCalendar = (routine, today = new Date()) => {
     completed,
     remainingWeeks,
     finalWeek: monday(end),
+    ...(restCycles.size ? { currentRestWeek: current?.week.isRestWeek && todayDate &&
+      todayDate >= current.week.start && todayDate <= current.week.end ? current.week : null } : {}),
   };
 };

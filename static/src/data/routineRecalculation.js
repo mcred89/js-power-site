@@ -1,9 +1,8 @@
 import { adaptiveCycleMaxes, createRoutine, visibleExercise } from './routines';
 import { hasAdaptiveProgression } from './routineGeneration';
 import { isTabataExercise } from './tabata';
-import { isLengthenedCycle, isRescheduledCycle, isRemovedByShortening, isRecordedWorkout } from './cycleShortening';
+import { isLengthenedCycle, isRescheduledCycle, isRemovedByShortening } from './cycleShortening';
 import { workoutStageKey as stageKey } from './deletedWorkoutStages';
-import { deloadIntervalChanged } from './deload';
 
 export { isShortenedCycle, isRemovedByShortening } from './cycleShortening';
 
@@ -65,13 +64,6 @@ export const regenerateFutureWorkouts = (routine, inputs = routine.inputs, cycle
   const regenerated = createRoutine(routine.profileId, routine.name, inputs, cycleMaxes, cycleWeekGroups);
   const generatedByStage = new Map(regenerated.workouts.map(workout => [stageKey(workout), workout]));
   const loggedIds = new Set((routine.strongmanLog || []).map(entry => entry.workoutId));
-  const deloadChanged = deloadIntervalChanged(routine.inputs, inputs);
-  const activity = routine.workouts.filter(workout => isRecordedWorkout(routine, workout));
-  // Keep a deload week that has begun, and historical gaps before later activity.
-  // A newly enabled interval must never insert recovery work into the past.
-  const protectedDeload = cycleIndex => activity.some(workout => (
-    workout.cycleIndex > cycleIndex || (workout.cycleIndex === cycleIndex && workout.isDeload === true)
-  ));
   // Duplicate imported stages are retained as custom records. Only the earliest
   // original queue position owns a generated stage; never merge their history.
   const stageOwners = new Map();
@@ -86,10 +78,10 @@ export const regenerateFutureWorkouts = (routine, inputs = routine.inputs, cycle
     // Missing identity denotes an unknown imported/custom record. Migrations
     // annotate recognized legacy workouts before any schedule can be changed.
     if (!key || stageOwners.get(key) !== workout) return [workout];
-    if (workout.isDeload === true && protectedDeload(workout.cycleIndex)) return [workout];
+    // Legacy deload sessions are historical snapshots. New deloads are empty weeks.
+    if (workout.isDeload === true) return [workout];
     const generatedWorkout = generatedByStage.get(key);
-    if (!generatedWorkout) return (workout.isDeload === true && deloadChanged) ||
-      isRemovedByShortening(workout, routine.inputs, inputs, cycleWeekGroups) ? [] : [workout];
+    if (!generatedWorkout) return isRemovedByShortening(workout, routine.inputs, inputs, cycleWeekGroups) ? [] : [workout];
     const next = {
       ...workout,
       ...(isRescheduledCycle(routine.inputs, inputs, workout.cycleIndex) ? {
@@ -102,16 +94,14 @@ export const regenerateFutureWorkouts = (routine, inputs = routine.inputs, cycle
     return [JSON.stringify(next) === JSON.stringify(workout) ? workout : next];
   });
 
-  if (!deloadChanged && !regenerated.workouts.some(workout => isLengthenedCycle(routine.inputs, inputs, workout.cycleIndex))) return workouts;
+  if (!regenerated.workouts.some(workout => isLengthenedCycle(routine.inputs, inputs, workout.cycleIndex))) return workouts;
   // Restore only days omitted by the previous schedule. A missing day that was
   // already scheduled is a deliberate deletion, not a gap to fill on plan edits.
   const previous = createRoutine(routine.profileId, routine.name, routine.inputs, [], routine.cycleWeekGroups);
   const previousStages = new Set(previous.workouts.map(stageKey));
   const deletedStages = new Set(Array.isArray(routine.deletedWorkoutStages) ? routine.deletedWorkoutStages : []);
   const additions = regenerated.workouts.filter(workout => (
-    (workout.isDeload === true
-      ? deloadChanged && !protectedDeload(workout.cycleIndex) && workouts.some(candidate => candidate.cycleIndex > workout.cycleIndex)
-      : isLengthenedCycle(routine.inputs, inputs, workout.cycleIndex)) &&
+    isLengthenedCycle(routine.inputs, inputs, workout.cycleIndex) &&
     !previousStages.has(stageKey(workout)) && !stageOwners.has(stageKey(workout)) && !deletedStages.has(stageKey(workout))
   ));
   const owners = new Set([...stageOwners.values()].map(workout => workout.id));

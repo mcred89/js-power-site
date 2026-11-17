@@ -5,6 +5,7 @@ const escapeCsv = value => `"${String(value).replace(/"/g, '""')}"`;
 export const routineToCsv = props => {
   const rows = [['Microcycle', 'Week', 'Day', 'Session', 'Movement', 'Weight (lb)', 'Prescription']];
   buildRoutinePlan(props).forEach((cycle, cycleIndex) => cycle.weeks.forEach((week, weekIndex) => {
+    if (cycle.deloadWeekIndex === weekIndex) rows.push([cycleIndex + 1, 'Deload', '', 'Full rest week', '', '', '0 workouts']);
     week.forEach(day => day.exercises.forEach(exercise => rows.push([
       cycleIndex + 1, day.isDeload ? 'Deload' : weekIndex + 1, day.dayNumber, day.name,
       exercise.movement, exercise.weight, exercise.prescription,
@@ -23,6 +24,7 @@ export const routineToMarkdown = props => buildRoutinePlan(props).map((cycle, cy
     ? `## Microcycle ${cycleIndex + 1}: ${cycle.duration}, ${cycle.volume} volume\n\nMaxes: ${maxes}`
     : `## ${cycle.duration}, ${cycle.volume} volume`;
   const weeks = cycle.weeks.map((week, weekIndex) => {
+    if (cycle.deloadWeekIndex === weekIndex) return '### Deload week\n\nFull rest week · 0 workouts';
     const sessions = week.map(day => {
       const exercises = day.exercises.map(exercise => `- ${exercise.movement}${exercise.weight !== '' ? `: ${exercise.weight} lb` : ''}${exercise.prescription ? ` · ${exercise.prescription}` : ''}`).join('\n');
       return `#### Day ${day.dayNumber}: ${day.name}\n\n${exercises}`;

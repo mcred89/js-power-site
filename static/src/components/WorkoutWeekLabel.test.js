@@ -7,13 +7,21 @@ import { buildPlanCalendar } from '../data/planCalendar';
 let root;
 let container;
 
-it('labels a pending deload and its recorded history as deload in the calendar display', () => {
-  const routine = createRoutine('profile', 'Plan', {
-    maxSquat: 300, maxPress: 200, maxDead: 400, mesoMode: true, deloadInterval: 1,
+it('labels an empty scheduled rest week with its calendar dates', () => {
+  const routine = createRoutine('profile', 'Rest plan', {
+    maxSquat: '300', maxPress: '200', maxDead: '400', mainLiftChoice: 'Low',
+    duration: '5 weeks', mesoMode: true, deloadInterval: 1,
     microCycles: [{ duration: '5 weeks', volume: 'Low' }, { duration: '3 weeks', volume: 'Low' }],
   });
-  const workout = routine.workouts.find(item => item.isDeload);
-  const calendarWeek = buildPlanCalendar(routine, '2026-11-16').byWorkoutId.get(workout.id);
+  const calendarWeek = buildPlanCalendar(routine, '2026-11-16').weeks.find(week => week.isRestWeek);
+  expect(routine.workouts.some(workout => workout.isDeload)).toBe(false);
+  act(() => root.render(<WorkoutWeekLabel workout={calendarWeek} calendarWeek={calendarWeek} />));
+  expect(container.textContent).toBe('Cycle 1 · Deload · Week of 12/21/26');
+});
+
+it('keeps a retained legacy deload session labeled as deload in the calendar display', () => {
+  const workout = { cycleLabel: 'Cycle 1', weekLabel: 'Deload', isDeload: true };
+  const calendarWeek = { ...workout, start: new Date(2026, 11, 21) };
   act(() => root.render(<WorkoutWeekLabel workout={workout} calendarWeek={calendarWeek} />));
   expect(container.textContent).toBe('Cycle 1 · Deload · Week of 12/21/26');
   act(() => root.render(<WorkoutWeekLabel workout={{ ...workout, completedAt: '2026-12-21' }} calendarWeek={calendarWeek} />));

@@ -133,7 +133,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
     if (!changes.length) return;
     try {
       const updated = updateRoutinePlan(routine, draft);
-      setReview({ ...getPlanUpdateSummary(routine, updated), routine: updated });
+      setReview({ ...getPlanUpdateSummary(routine, updated, calendarDay), routine: updated });
       setError('');
     } catch (reviewError) {
       setError(reviewError.message || 'Could not review this update. Check the plan settings and try again.');
@@ -176,6 +176,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
   };
   const calendarBefore = review && scheduleChanged ? buildPlanCalendar(routine, calendarDay) : null;
   const calendarAfter = review && scheduleChanged ? buildPlanCalendar(review.routine, calendarDay) : null;
+  const addedRestWeeks = review ? (review.routine.deloadRestCycles || []).filter(index => !(routine.deloadRestCycles || []).includes(index)).length : 0;
+  const removedRestWeeks = review ? (routine.deloadRestCycles || []).filter(index => !(review.routine.deloadRestCycles || []).includes(index)).length : 0;
 
   return (
     <section className="plan-update-editor" aria-labelledby="plan-update-heading" aria-busy={saving}>
@@ -189,6 +191,8 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
           <div className="plan-update-impact" role="status">
             <strong>{review.changedWorkouts} future {review.changedWorkouts === 1 ? 'workout' : 'workouts'} will change</strong>
             <p>{review.completedWorkouts} completed · {review.startedWorkouts} already started — preserved</p>
+            {addedRestWeeks > 0 && <p>{addedRestWeeks} full rest {addedRestWeeks === 1 ? 'week' : 'weeks'} will be added · 0 workouts</p>}
+            {removedRestWeeks > 0 && <p>{removedRestWeeks} full rest {removedRestWeeks === 1 ? 'week' : 'weeks'} will be removed · 0 workouts</p>}
             {review.addedWorkouts > 0 && <React.Fragment>
               <strong>{review.addedWorkouts} future {review.addedWorkouts === 1 ? 'workout' : 'workouts'} will be added</strong>
               <p>{Object.entries(review.addedByName).map(([name, count]) => `${name}: ${count}`).join(' · ')}</p>
@@ -198,7 +202,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
               <p>{Object.entries(review.removedByName).map(([name, count]) => `${name}: ${count}`).join(' · ')}</p>
             </React.Fragment>}
             {review.preservedExtraWorkouts > 0 && <p>{review.preservedExtraWorkouts} recorded or started {review.preservedExtraWorkouts === 1 ? 'workout falls' : 'workouts fall'} outside the shorter schedule and will stay in the plan.</p>}
-            {!review.changedWorkouts && !review.removedWorkouts && !review.addedWorkouts && <p>These settings will be saved, but no remaining workout prescriptions change.</p>}
+            {!review.changedWorkouts && !review.removedWorkouts && !review.addedWorkouts && <p>{addedRestWeeks || removedRestWeeks ? 'Your workout prescriptions stay the same. The calendar changes to include the selected rest weeks.' : 'These settings will be saved, but no remaining workout prescriptions change.'}</p>}
           </div>
           <h2 className="plan-update-subheading">Your changes</h2>
           <dl className="plan-update-changes">
@@ -226,7 +230,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
             <ol>
               {review.futureWeeks.map((week, index) => <li key={index}>
                 <strong>{week.cycleLabel ? `${week.cycleLabel} · ` : ''}{week.weekLabel} · {week.workouts.length} {week.workouts.length === 1 ? 'workout' : 'workouts'}</strong>
-                <p>{week.workouts.join(' → ')}</p>
+                <p>{week.isRestWeek ? 'Full rest week. Nothing to start or mark complete.' : week.workouts.join(' → ')}</p>
               </li>)}
             </ol>
           </section>}
@@ -234,7 +238,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
           <p className="plan-update-note">{review.preservedOverrides > 0 ? `${review.preservedOverrides} individual exercise ${review.preservedOverrides === 1 ? 'customization stays' : 'customizations stay'} in place on remaining workouts. ` : ''}Individual exercise edits on remaining workouts are kept, including customized exercises whose plan option you turn off. Edit those exercises from the workout if needed.</p>
           {shortening && <p className="plan-update-note">Remaining workouts keep their order. Only untouched weeks after your latest recorded or started workout are combined. Earlier weeks keep their original schedule, so the total cycle may span more than three calendar weeks.</p>}
           {lengthening && <p className="plan-update-note">Lengthened cycles keep recorded or started weeks and all earlier weeks on their existing schedule. Only untouched later weeks are split into separate weeks, restoring omitted Deadlift and dedicated Strongman days. A cycle already underway may span fewer than five calendar weeks.</p>}
-          {deloadChanged && <p className="plan-update-note">Deload changes apply to upcoming cycle breaks. Recorded or started deload weeks and earlier training stay in place. No deload is added after the final cycle.</p>}
+          {deloadChanged && <p className="plan-update-note">Deload changes apply to upcoming cycle breaks. Each is a full rest week with 0 workouts. Recorded training stays in place. No deload is added after the final cycle.</p>}
           {!scheduleChanged && <p className="plan-update-note">Your workout order and cycle schedule stay the same.</p>}
           {error && <p className="plan-update-error" role="alert">{error}</p>}
           <div className="plan-update-actions">

@@ -1,3 +1,6 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Routine from './RoutineGenerator';
 import { getEffectiveMaxes, getLiftProgressionMode, hasAdaptiveProgression } from '../data/routineGeneration';
 import { routineToCsv, routineToMarkdown } from '../data/routineExports';
 
@@ -100,11 +103,22 @@ describe('routine exports', () => {
     };
     const markdown = routineToMarkdown(inputs);
     expect(markdown.match(/### Deload week/g)).toHaveLength(1);
-    expect(markdown).toContain('- Squat: 250 lb · 3 × 5');
+    expect(markdown).toContain('Full rest week · 0 workouts');
+    expect(markdown.split('### Deload week')[1].split('## Microcycle 2:')[0]).not.toContain('#### Day');
     expect(markdown.split('## Microcycle 2:')[1]).not.toContain('Deload');
     const csv = routineToCsv(inputs);
-    expect(csv).toContain('"1","Deload","1","Squat","Squat","250","3 × 5"');
+    expect(csv).toContain('"1","Deload","","Full rest week","","","0 workouts"');
     expect(csv).not.toContain('"2","Deload"');
+  });
+
+  it('counts full rest weeks in the duration without adding sessions', () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(<Routine {...routine} mesoMode deloadInterval={1}
+      microCycles={[{ duration: '3 weeks', volume: 'Low' }, { duration: '3 weeks', volume: 'Low' }]} />);
+    expect(container.querySelector('h1').textContent).toBe('7 weeks. 30 sessions.');
+    const rest = [...container.querySelectorAll('.week-card')].find(week => week.textContent.includes('Deload week'));
+    expect(rest.textContent).toContain('Full rest week · 0 workouts');
+    expect(rest.querySelectorAll('.day')).toHaveLength(0);
   });
 
   it('labels only adaptive lift maxes as projected in mixed-strategy exports', () => {

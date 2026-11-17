@@ -3,7 +3,9 @@ import { hasExerciseOverrides, isRemovedByShortening, regenerateFutureWorkouts }
 import { applyBatch } from './storage';
 import { getSavedWorkoutWeekIndex, isRescheduledCycle, withUpdatedWeekGroups } from './cycleShortening';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
-import { deloadIntervalChanged } from './deload';
+import { deloadIntervalChanged, updatedRestCycles } from './deload';
+import { convertDeloadsToRest } from './restDeloadMigration';
+import { buildPlanCalendar } from './planCalendar';
 
 const liftKeys = ['squat', 'press', 'deadlift'];
 const editableKeys = [
@@ -157,10 +159,11 @@ export const updateRoutinePlan = (routine, changes) => {
   const inputs = updatedInputs(routine.inputs, changes);
   // Migration covers persisted plans; this also protects legacy records supplied
   // directly by import/preview callers before their first duration change.
-  const tracked = addDeletedWorkoutStages(routine);
-  const scheduled = withUpdatedWeekGroups(tracked, inputs);
+  const tracked = addDeletedWorkoutStages(convertDeloadsToRest(routine));
+  const scheduled = { ...withUpdatedWeekGroups(tracked, inputs), deloadRestCycles: updatedRestCycles(tracked, inputs) };
   const workouts = regenerateFutureWorkouts(tracked, inputs, scheduled.cycleWeekGroups);
-  if (JSON.stringify(inputs) === JSON.stringify(routine.inputs) &&
+  if (tracked === routine && JSON.stringify(scheduled.deloadRestCycles) === JSON.stringify(routine.deloadRestCycles) &&
+      JSON.stringify(inputs) === JSON.stringify(routine.inputs) &&
       workouts.length === routine.workouts.length &&
       workouts.every((workout, index) => workout === routine.workouts[index])) return routine;
   return { ...scheduled, inputs, workouts, updatedAt: new Date().toISOString() };
@@ -184,7 +187,7 @@ export const commitPlanUpdate = async (routine, changes, saveRoutine) => {
   }
 };
 
-export const getPlanUpdateSummary = (routine, updatedRoutine) => {
+export const getPlanUpdateSummary = (routine, updatedRoutine, today = new Date()) => {
   const originalIds = new Set(routine.workouts.map(workout => workout.id));
   const added = updatedRoutine.workouts.filter(workout => !originalIds.has(workout.id));
   const updatedById = new Map(updatedRoutine.workouts.map(workout => [workout.id, workout]));
@@ -197,6 +200,12 @@ export const getPlanUpdateSummary = (routine, updatedRoutine) => {
     const key = `${workout.cycleIndex}:${weekIndex}`;
     if (!futureWeeks.has(key)) futureWeeks.set(key, { cycleLabel: workout.cycleLabel, weekLabel: workout.isDeload ? 'Deload' : `Week ${weekIndex + 1}`, workouts: [] });
     futureWeeks.get(key).workouts.push(workout.name);
+  });
+  const scheduleChanged = deloadIntervalChanged(routine.inputs, updatedRoutine.inputs) ||
+    updatedRoutine.workouts.some(workout => isRescheduledCycle(routine.inputs, updatedRoutine.inputs, workout.cycleIndex));
+  if (scheduleChanged) (buildPlanCalendar(updatedRoutine, today)?.weeks || []).forEach(week => {
+    if (!week.isRestWeek || week.completed) return;
+    futureWeeks.set(week.key, { cycleLabel: week.cycleLabel, weekLabel: 'Deload', isRestWeek: true, workouts: [] });
   });
   return routine.workouts.reduce((summary, workout) => {
     const updated = updatedById.get(workout.id);
@@ -224,6 +233,10 @@ export const getPlanUpdateSummary = (routine, updatedRoutine) => {
     addedWorkouts: added.length,
     addedByName: added.reduce((counts, workout) => ({ ...counts, [workout.name]: (counts[workout.name] || 0) + 1 }), {}),
     removedWorkouts: 0, removedByName: {}, removedOverrides: 0, preservedExtraWorkouts: 0,
-    futureWeeks: [...futureWeeks.values()],
+    futureWeeks: [...futureWeeks.entries()].sort(([left], [right]) => {
+      const [leftCycle, leftWeek] = left.split(':').map(Number);
+      const [rightCycle, rightWeek] = right.split(':').map(Number);
+      return leftCycle - rightCycle || leftWeek - rightWeek;
+    }).map(([, week]) => week),
   });
 };

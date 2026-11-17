@@ -1,5 +1,6 @@
 import { restoreLegacyEventSlots } from './retiredStrongman';
 import { cloneStrongmanCompetition } from './strongman';
+import { configuredRestCycles } from './deload';
 
 // Copy and template creation are loaded only from plan actions.
 const makeId = () => {
@@ -25,8 +26,11 @@ export const duplicateRoutine = (routine, profileId, name) => {
       ...(routine.inputs?.strongmanCompetition ? { strongmanCompetition: cloneStrongmanCompetition(routine.inputs.strongmanCompetition) } : {}),
     },
     strongmanLog: [],
+    deloadRestCycles: configuredRestCycles(routine.inputs),
+    ...(routine.retiredDeloadWorkouts ? { retiredDeloadWorkouts: JSON.parse(JSON.stringify(routine.retiredDeloadWorkouts)) } : {}),
     ...(routine.cycleWeekGroups ? { cycleWeekGroups: JSON.parse(JSON.stringify(routine.cycleWeekGroups)) } : {}),
-    workouts: routine.workouts.map(workout => ({
+    workouts: routine.workouts.filter(workout => !(workout.isDeload === true && workout.sourceWeek === 5 &&
+      ['Squat', 'Press', 'Deadlift'].includes(workout.name))).map(workout => ({
       ...workout,
       id: makeId(),
       completedAt: null,

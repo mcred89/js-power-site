@@ -1,6 +1,6 @@
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
-const isStrengthPlan = record => {
+export const isStrengthPlan = record => {
   if (!record || (record.kind && record.kind !== 'strength') ||
       !record.inputs || typeof record.inputs !== 'object' || Array.isArray(record.inputs)) return false;
   const cycles = record.inputs.mesoMode ? record.inputs.microCycles : [record.inputs];
@@ -28,6 +28,15 @@ export const validateDeloadRecord = record => {
     !['string', 'number'].includes(typeof interval) || String(interval).trim() === '' ||
     !Number.isInteger(Number(interval)) || Number(interval) < 0 || Number(interval) > 100
   )) throw new Error('The backup contains an invalid deload interval. Use a whole number from 0 to 100.');
+  if (has(record, 'deloadRestCycles') && (!Array.isArray(record.deloadRestCycles) ||
+      record.deloadRestCycles.some((cycle, index) => !Number.isInteger(cycle) || cycle < 0 ||
+        cycle >= (record.inputs.mesoMode ? record.inputs.microCycles.length - 1 : 0) ||
+        (index > 0 && cycle <= record.deloadRestCycles[index - 1])))) {
+    throw new Error('The backup contains an invalid deload rest schedule.');
+  }
+  if (has(record, 'retiredDeloadWorkouts') && !Array.isArray(record.retiredDeloadWorkouts)) {
+    throw new Error('The backup contains invalid saved deload workouts.');
+  }
   if (!Array.isArray(record.workouts)) return;
   record.workouts.forEach(workout => {
     if (workout?.isDeload !== true) return;

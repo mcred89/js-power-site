@@ -13,9 +13,10 @@ import { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 import { repairShortenedCycles } from './cycleShorteningRepair';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
 import { addArchivedDeloadInterval, addDeloadInterval, validateDeloadRecord } from './deloadMigration';
+import { convertArchivedDeloadsToRest, convertDeloadsToRest } from './restDeloadMigration';
 
 // Backup preparation runs in the on-demand data task worker, outside startup.
-export const BACKUP_VERSION = 25;
+export const BACKUP_VERSION = 26;
 
 const addArchivedDeletedWorkoutStages = archives => {
   if (!Array.isArray(archives)) return archives;
@@ -30,6 +31,12 @@ const addArchivedDeloadIntervals = archives => {
   if (!Array.isArray(archives)) return archives;
   const migrated = archives.map(addArchivedDeloadInterval);
   return migrated.every((archive, index) => archive === archives[index]) ? archives : migrated;
+};
+
+const mapRestRecords = (records, transform) => {
+  if (!Array.isArray(records)) return records;
+  const result = records.map(transform);
+  return result.every((record, index) => record === records[index]) ? records : result;
 };
 
 // Backup migrations must be pure: never mutate the object parsed from the
@@ -183,6 +190,14 @@ export const backupMigrations = {
     routines: Array.isArray(backup.routines) ? backup.routines.map(addDeloadInterval) : backup.routines,
     templates: Array.isArray(backup.templates) ? backup.templates.map(addDeloadInterval) : backup.templates,
     archives: addArchivedDeloadIntervals(backup.archives),
+  }),
+  26: backup => ({
+    ...backup,
+    version: 26,
+    dataSchemaVersion: 26,
+    routines: mapRestRecords(backup.routines, convertDeloadsToRest),
+    templates: mapRestRecords(backup.templates, convertDeloadsToRest),
+    archives: mapRestRecords(backup.archives, convertArchivedDeloadsToRest),
   }),
 };
 

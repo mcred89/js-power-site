@@ -72,10 +72,10 @@ const Routine = props => {
             )}
             {cycle.weeks.map((week, weekIndex) => (
               <section className="week-card" key={weekIndex}>
-                <div className="week-heading"><span className="week-number">{week[0]?.isDeload ? 'D' : weekIndex + 1}</span><h2>{week[0]?.isDeload ? 'Deload week' : `Week ${weekIndex + 1}`}</h2></div>
-                <div className={`days ${week.length > 4 ? 'six-days' : ''}`}>
+                <div className="week-heading"><span className="week-number">{cycle.deloadWeekIndex === weekIndex ? 'D' : weekIndex + 1}</span><h2>{cycle.deloadWeekIndex === weekIndex ? 'Deload week' : `Week ${weekIndex + 1}`}</h2></div>
+                {cycle.deloadWeekIndex === weekIndex ? <p>Full rest week · 0 workouts</p> : <div className={`days ${week.length > 4 ? 'six-days' : ''}`}>
                   {week.map(day => <TrainingDay day={day} key={`${day.dayNumber}-${day.name}`} />)}
-                </div>
+                </div>}
               </section>
             ))}
           </section>

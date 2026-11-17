@@ -19,8 +19,8 @@ const DeloadControls = ({ interval = 0, cycleCount, onChange }) => {
         required min={1} max={100} step={1}
         onChange={event => onChange(event.target.value === '' ? '' : Number(event.target.value))} />
     </label>}
-    <p className="field-help">Add one light week after each interval of microcycles. No deload is added after the final cycle.</p>
-    {enabled && <p className="field-help">Squat, press, and deadlift each get one session of 3 × 5 at 50% of that cycle’s max, rounded up to 5 lb. No back-off sets, accessories, Strongman, or Tabata.</p>}
+    <p className="field-help">Add one full rest week after each interval of microcycles. No deload is added after the final cycle.</p>
+    {enabled && <p className="field-help">Deload weeks have 0 workouts. The rest week is included in your estimated end date; there is nothing to start or mark complete.</p>}
     {enabled && Number(interval) >= cycleCount && <p className="field-help">This interval adds no deload weeks to a {cycleCount}-cycle plan. Choose a shorter interval or add more cycles.</p>}
   </fieldset>;
 };

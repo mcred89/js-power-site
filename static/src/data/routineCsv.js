@@ -12,7 +12,18 @@ const planHeader = [
 // below for compatibility, but do not make background downloads retain the entire CSV.
 export function* routinePlanCsvRowIterator(routine) {
   yield planHeader.map(escapeCsv).join(',');
+  const rests = [...new Set(routine.deloadRestCycles || [])].filter(cycleIndex => (
+    !routine.workouts.some(workout => workout.cycleIndex === cycleIndex && workout.isDeload) &&
+    routine.workouts.some(workout => workout.cycleIndex > cycleIndex)
+  )).sort((a, b) => a - b);
+  let restIndex = 0;
+  const restRow = cycleIndex => [routine.name, `Cycle ${cycleIndex + 1}`, 'Deload', '',
+    'Full rest week', '', '', '0 workouts', 'Rest', ''].map(escapeCsv).join(',');
   for (const workout of routine.workouts) {
+    while (restIndex < rests.length && rests[restIndex] < workout.cycleIndex) {
+      yield restRow(rests[restIndex]);
+      restIndex += 1;
+    }
     for (const exercise of workout.exercises) {
       const shown = visibleExercise(exercise);
       yield [routine.name, workout.cycleLabel, workout.weekLabel, workout.sequence,
@@ -20,6 +31,10 @@ export function* routinePlanCsvRowIterator(routine) {
         workout.completedAt ? 'Completed' : 'Planned', workout.completedAt]
         .map(escapeCsv).join(',');
     }
+  }
+  while (restIndex < rests.length) {
+    yield restRow(rests[restIndex]);
+    restIndex += 1;
   }
 }
 

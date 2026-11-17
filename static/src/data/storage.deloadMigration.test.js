@@ -3,6 +3,7 @@ import { addArchivedDeloadInterval, addDeloadInterval } from './deloadMigration'
 import { DATABASE_VERSION, runDatabaseMigrations } from './storageMigrations';
 import { BACKUP_VERSION, exportBackup, migrateBackup, parseBackup } from './storageBackup';
 import { createImportPlan } from './importBackup';
+import { convertDeloadsToRest } from './restDeloadMigration';
 
 if (!global.structuredClone) global.structuredClone = value => JSON.parse(JSON.stringify(value));
 
@@ -55,8 +56,8 @@ const write = (database, records) => new Promise((resolve, reject) => {
 it('creates a current database and round-trips deload settings and workout identities across reopen', async () => {
   const factory = new IDBFactory();
   let database = await open(factory, 'new-deload', DATABASE_VERSION);
-  expect(database.version).toBe(25);
-  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: 25 });
+  expect(database.version).toBe(DATABASE_VERSION);
+  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: DATABASE_VERSION });
   const plan = deloadPlan();
   await write(database, { routines: [plan] });
   database.close();
@@ -81,7 +82,7 @@ it.each([23, 24])('upgrades v%i routines, templates, and archives without insert
   expect(await read(database, 'templates', template.id)).toEqual(addDeloadInterval(template));
   expect(await read(database, 'archives', archive.id)).toEqual(addArchivedDeloadInterval(archive));
   expect(await read(database, 'routines', unknown.id)).toEqual(unknown);
-  expect(await read(database, 'routines', enabled.id)).toEqual(enabled);
+  expect(await read(database, 'routines', enabled.id)).toEqual(convertDeloadsToRest(enabled));
   expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: DATABASE_VERSION });
   database.close();
 });
@@ -103,8 +104,8 @@ it('purely migrates a v24 backup, preserving unknown records, existing intervals
   expect(migrated).toMatchObject({ version: BACKUP_VERSION, dataSchemaVersion: DATABASE_VERSION, extension: original.extension });
   expect(migrated.routines[0]).toEqual(addDeloadInterval(plan));
   expect(migrated.routines[0].workouts).toBe(plan.workouts);
-  expect(migrated.routines.slice(1)).toEqual([enabled, unknown, opaque]);
-  expect(migrated.routines[1]).toBe(enabled);
+  expect(migrated.routines.slice(1)).toEqual([convertDeloadsToRest(enabled), unknown, opaque]);
+  expect(migrated.routines[1].retiredDeloadWorkouts[0]).toBe(enabled.workouts[1]);
   expect(migrated.routines[2]).toBe(unknown);
   expect(migrated.routines[3]).toBe(opaque);
   expect(migrated.templates[0].inputs.deloadInterval).toBe(0);

@@ -53,10 +53,12 @@ it('reviews adding deload weeks with the revised dates and saves the chosen inte
   expect(container.querySelector('[name="deloadInterval"]').value).toBe('2');
   review();
   expect(container.querySelector('.plan-update-changes').textContent).toContain('Deload weeksFromOffToEvery 2 microcycles');
-  expect(container.querySelector('.plan-update-impact').textContent).toContain('3 future workouts will be added');
+  expect(container.querySelector('.plan-update-impact').textContent).toContain('1 full rest week will be added · 0 workouts');
+  expect(container.querySelector('.plan-update-impact').textContent).not.toContain('future workouts will be added');
   expect(container.querySelector('.plan-update-dates').textContent).toContain('12 weeks remaining');
   expect(container.querySelector('.plan-update-dates').textContent).toContain('13 weeks remaining');
   expect(container.querySelector('.plan-update-schedule').textContent).toContain('Deload');
+  expect(container.querySelector('.plan-update-schedule').textContent).toContain('Deload · 0 workouts');
   expect(container.textContent).not.toContain('Your workout order and cycle schedule stay the same.');
   await act(async () => button('Save update').click());
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ deloadInterval: 2 }));
@@ -71,7 +73,7 @@ it('reviews removing future deloads and their effect on the estimated end', () =
   click(container.querySelector('[name="deloadEnabled"]'));
   review();
   expect(container.querySelector('.plan-update-changes').textContent).toContain('Deload weeksFromEvery 1 microcycleToOff');
-  expect(container.querySelector('.plan-update-impact').textContent).toContain('3 unstarted workouts will be removed');
+  expect(container.querySelector('.plan-update-impact').textContent).toContain('1 full rest week will be removed · 0 workouts');
   expect(container.querySelector('.plan-update-dates').textContent).toContain('7 weeks remaining');
   expect(container.querySelector('.plan-update-dates').textContent).toContain('6 weeks remaining');
 });

@@ -113,13 +113,8 @@ export const buildRoutinePlan = (props, resolvedCycleMaxes = [], cycleWeekGroups
         exercises: getExercises(day, routineProps),
       }))
     ));
-    if (hasDeloadAfterCycle(props, cycleIndex)) weeks.push(days.map((day, dayIndex) => ({
-      name: day.lift,
-      sourceWeek: 5,
-      isDeload: true,
-      dayNumber: dayIndex + 1,
-      exercises: [{ movement: day.lift, weight: roundToFive(effectiveMaxes[day.max] * .5), prescription: '3 × 5' }],
-    })));
-    return { ...cycle, effectiveMaxes, routineProps, weeks };
+    const deloadWeekIndex = hasDeloadAfterCycle(props, cycleIndex) ? weeks.length : null;
+    if (deloadWeekIndex !== null) weeks.push([]);
+    return { ...cycle, effectiveMaxes, routineProps, weeks, deloadWeekIndex };
   });
 };

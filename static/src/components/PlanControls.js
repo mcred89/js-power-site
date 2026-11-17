@@ -80,7 +80,7 @@ export const PlanSetup = ({ routine }) => {
             <ol className="setup-cycles">
               {(inputs.microCycles || []).map((cycle, index) => <li key={index}>Cycle {index + 1}: {setupValue(cycle.duration)}, {setupValue(cycle.volume)} volume</li>)}
             </ol>
-            <p><strong>Deload weeks:</strong> {describeDeloadInterval(inputs.deloadInterval)}{Number(inputs.deloadInterval) > 0 ? ' · One light week at each interval, except after the final cycle.' : ''}</p>
+            <p><strong>Deload weeks:</strong> {describeDeloadInterval(inputs.deloadInterval)}{Number(inputs.deloadInterval) > 0 ? ' · One full rest week with 0 workouts at each interval, except after the final cycle.' : ''}</p>
             <p><strong>Shared max progression:</strong> {progressionLabel(inputs.maxProgressionMode)}</p>
             <dl className="setup-grid">
               {eventLifts.map(([key, label]) => {

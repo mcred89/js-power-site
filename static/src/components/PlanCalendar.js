@@ -20,7 +20,7 @@ export const PlanCalendar = ({ calendar }) => {
         <ol className="plan-calendar-weeks">
           {calendar.weeks.map(week => <li key={week.key}>
             <span>{workoutWeekText(week)}</span>
-            <span>{week.empty ? 'No workouts' : week.completed ? 'Completed' : <>Week of <CalendarDate value={week.start} /></>}</span>
+            <span>{week.isRestWeek ? <>Full rest week · 0 workouts{week.start && <> · Week of <CalendarDate value={week.start} /></>}</> : week.empty ? 'No workouts' : week.completed ? 'Completed' : <>Week of <CalendarDate value={week.start} /></>}</span>
           </li>)}
         </ol>
       </details>

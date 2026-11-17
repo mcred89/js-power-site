@@ -1202,12 +1202,17 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
         ) : view === 'today' ? (
           <section className="dashboard">
             <p className="eyebrow">{routine ? routine.name : 'Ready when you are'}</p>
-            <h1>{pending.length ? 'Your next workout' : routine ? 'Routine complete' : `Welcome, ${profile.name}`}</h1>
+            <h1>{calendar?.currentRestWeek && !activeEntry ? 'Your deload week' : pending.length ? 'Your next workout' : routine ? 'Routine complete' : `Welcome, ${profile.name}`}</h1>
             {!routine ? (
               <div className="empty-card"><h2>Build your first routine</h2><p>Generate a complete plan and keep it on this phone.</p><button className="primary-button" type="button" onClick={() => setView('builder')}>Build a routine</button></div>
             ) : pending.length ? (
               <>
                 {activeEntry && <div className="resume-workout"><div><p>Workout in progress</p><strong>{activeEntry.workout.name}</strong></div><button className="primary-button" type="button" onClick={resumeActiveWorkout}>Resume workout</button></div>}
+                {calendar?.currentRestWeek && !activeEntry && <div className="empty-card rest-week" role="status">
+                  <h2>Full rest week · 0 workouts</h2>
+                  <p>Rest through {formatCalendarDate(calendar.currentRestWeek.end)}. There is nothing to mark complete.</p>
+                  <p>Your next workout is shown below for the following training week. You can open it early if you choose.</p>
+                </div>}
                 <div className="next-workout">
                   <p><WorkoutWeekLabel workout={pending[0]} calendarWeek={calendar?.byWorkoutId.get(pending[0].id)} /></p>
                   <h2>{pending[0].name}</h2>
@@ -1216,7 +1221,7 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
                     <WorkoutMaxes routine={routine} workout={pending[0]} />
                     <WorkoutExercises routine={routine} workout={pending[0]} editable={false} />
                   </>}
-                  <button className="primary-button" type="button" onClick={() => showWorkout(pending[0])}>Open workout</button>
+                  <button className="primary-button" type="button" onClick={() => showWorkout(pending[0])}>{calendar?.currentRestWeek && !activeEntry ? 'Open next workout early' : 'Open workout'}</button>
                 </div>
                 {pending.length > 1 && <div className="up-next"><div className="list-heading"><h2>Coming up</h2>{pending.length > 6 && <button className="text-button" type="button" onClick={() => setShowAllPending(!showAllPending)}>{showAllPending ? 'Show less' : `View all ${pending.length}`}</button>}</div>{(showAllPending ? pending.slice(1) : pending.slice(1, 6)).map(item => <WorkoutCard routine={routine} workout={item} calendarWeek={calendar?.byWorkoutId.get(item.id)} onOpen={() => showWorkout(item)} key={item.id} />)}</div>}
               </>

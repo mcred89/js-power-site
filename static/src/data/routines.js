@@ -4,6 +4,7 @@ import { restoreLegacyEventSlots } from './legacyEventSlots';
 import { isTabataExercise, tabataRoundCount } from './tabata';
 import { getTimerElapsedMs } from './elapsedTimer';
 import { isValidSetTimerInterval } from './setTimerInterval';
+import { configuredRestCycles } from './deload';
 
 const makeId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -68,6 +69,7 @@ export const createRoutine = (profileId, name, inputs, resolvedCycleMaxes = [], 
       ...(inputs.liftProgressionModes ? { liftProgressionModes: { ...inputs.liftProgressionModes } } : {}),
     },
     workouts,
+    deloadRestCycles: configuredRestCycles(inputs),
     deletedWorkoutStages: [],
     ...(Object.keys(cycleWeekGroups).length ? { cycleWeekGroups: JSON.parse(JSON.stringify(cycleWeekGroups)) } : {}),
     strongmanLog: [],
