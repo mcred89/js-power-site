@@ -1214,10 +1214,10 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
             <div className="detail-heading"><h1>{workout.name}</h1>{!workout.completedAt && <button className="secondary-button" type="button" onClick={() => setEditingWorkout(!editingWorkout)}>{editingWorkout ? 'Done editing' : 'Edit exercises'}</button>}</div>
             <WorkoutMaxes routine={routine} workout={workout} />
             {workout.session?.status === 'completed'
-              ? <Suspense fallback={<TrackerScreenFallback label="workout history" />}><WorkoutSessionHistory key={workout.id} workout={workout} onSave={saveRecordedWorkout} onEditingChange={setEditingWorkout} /></Suspense>
+              ? <Suspense fallback={<TrackerScreenFallback label="workout history" />}><WorkoutSessionHistory key={workout.id} workout={workout} onSave={saveRecordedWorkout} onEditingChange={setEditingWorkout} onReturnToQueue={() => reopenCompletedWorkout(workout)} /></Suspense>
               : <WorkoutExercises routine={routine} workout={workout} editable={editingWorkout} onChange={editExercise} />}
             {workout.completedAt
-              ? !editingWorkout && <button className="secondary-button full-button" type="button" onClick={() => reopenCompletedWorkout(workout)}>Return to workout queue</button>
+              ? workout.session?.status !== 'completed' && !editingWorkout && <button className="secondary-button full-button" type="button" onClick={() => reopenCompletedWorkout(workout)}>Return to workout queue</button>
               : <div className="workout-actions"><button className="primary-button complete-button" type="button" onClick={() => startWorkout(workout)}>Start workout</button><button className="danger-button" type="button" onClick={() => setWorkoutToDelete(workout)}>Delete future workout</button></div>}
           </section>
         ) : view === 'today' && !todayRoutinesLoaded ? (

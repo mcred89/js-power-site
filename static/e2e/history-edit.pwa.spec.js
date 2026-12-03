@@ -20,10 +20,29 @@ const readTraining = page => page.evaluate(async () => {
   }
 });
 
-const openHistoryWorkout = async page => {
+const openHistoryWorkout = async (page, testInfo) => {
   await page.getByRole('button', { name: 'History', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeVisible();
   await page.locator('.history-workout .workout-card').click();
+  const edit = page.getByRole('button', { name: 'Edit recorded workout', exact: true });
+  const returnToQueue = page.getByRole('button', { name: 'Return to workout queue', exact: true });
+  await returnToQueue.scrollIntoViewIfNeeded();
+  const lastCard = await page.locator('.history-exercise').last().boundingBox();
+  const editBox = await edit.boundingBox();
+  const returnBox = await returnToQueue.boundingBox();
+  expect(editBox.y - (lastCard.y + lastCard.height)).toBeGreaterThanOrEqual(24);
+  expect(returnBox.y - (editBox.y + editBox.height)).toBeGreaterThanOrEqual(12);
+  expect(editBox.x).toBe(returnBox.x);
+  expect(editBox.width).toBe(returnBox.width);
+  expect(returnBox.y + returnBox.height).toBeLessThanOrEqual(page.viewportSize().height);
+  if (testInfo) {
+    const theme = await page.locator('html').getAttribute('data-theme');
+    for (const appearance of ['light', 'dark']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, appearance);
+      await testInfo.attach(`recorded-workout-actions-${appearance}`, { body: await page.screenshot(), contentType: 'image/png' });
+    }
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+  }
   await page.getByRole('button', { name: 'Edit recorded workout', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Edit recorded workout', exact: true })).toBeVisible();
 };
@@ -57,7 +76,7 @@ test('corrects recorded sets and RPE without reopening the workout or changing a
   const completedLabel = `${completedExercise.movement} Set ${completedSet.number}`;
   const skippedLabel = `${skippedExercise.movement} Set ${skippedSet.number}`;
 
-  await openHistoryWorkout(page);
+  await openHistoryWorkout(page, testInfo);
   await page.getByLabel(`${completedLabel} weight`, { exact: true }).fill('999');
   await page.getByRole('button', { name: 'Clear RPE', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();

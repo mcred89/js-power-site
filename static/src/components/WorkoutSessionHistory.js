@@ -34,7 +34,7 @@ export const WorkoutSummary = ({ workout, onDone }) => {
   );
 };
 
-export const WorkoutSessionHistory = ({ workout, onSave, onEditingChange }) => {
+export const WorkoutSessionHistory = ({ workout, onSave, onEditingChange, onReturnToQueue }) => {
   const [editing, setEditing] = useState(false);
   const changeEditing = value => {
     setEditing(value);
@@ -62,7 +62,6 @@ export const WorkoutSessionHistory = ({ workout, onSave, onEditingChange }) => {
 
   return (
     <div className="session-history">
-      {onSave && workout.completedAt && session.status === 'completed' && <button className="secondary-button full-button" type="button" onClick={() => changeEditing(true)}>Edit recorded workout</button>}
       <div className="history-summary">
         <span><small>Workout time</small><strong>{formatDuration(session.elapsedSeconds)}</strong></span>
         <span><small>Main-lift RPE</small><strong>{session.rpe || '—'}</strong></span>
@@ -98,6 +97,12 @@ export const WorkoutSessionHistory = ({ workout, onSave, onEditingChange }) => {
           </div>
         </section>
       ))}
+      {workout.completedAt && session.status === 'completed' && (onSave || onReturnToQueue) && (
+        <div className="workout-actions">
+          {onSave && <button className="secondary-button" type="button" onClick={() => changeEditing(true)}>Edit recorded workout</button>}
+          {onReturnToQueue && <button className="secondary-button" type="button" onClick={onReturnToQueue}>Return to workout queue</button>}
+        </div>
+      )}
     </div>
   );
 };
