@@ -69,7 +69,7 @@ export function* routineHistoryCsvRowIterator(routine) {
     const intervals = new Map();
     let previousSplit = 0;
     workout.session.exercises.flatMap(exercise => exercise.sets)
-      .filter(set => set.status === 'completed')
+      .filter(set => set.status === 'completed' && Number.isFinite(set.splitSeconds) && set.splitSeconds >= 0)
       .sort((a, b) => a.splitSeconds - b.splitSeconds)
       .forEach(set => {
         intervals.set(set.id, set.splitSeconds - previousSplit);

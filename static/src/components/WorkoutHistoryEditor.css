@@ -1,0 +1,10 @@
+.history-editor-fields { border:0; padding:0; margin:0; min-width:0; }
+.workout-history-editor h2:focus { outline:none; }
+.workout-history-editor h3 { margin:0; font-size:19px; }
+.history-editor-set { border:0; border-top:1px solid var(--line); padding:12px 0; margin:12px 0 0; min-width:0; }
+.history-editor-set legend { padding-right:10px; font-weight:750; }
+.history-editor-set label { display:grid; gap:6px; min-width:0; }
+.history-editor-set .field-label { font-size:14px; }
+.history-editor-set input,.history-editor-set select { width:100%; min-width:0; padding:12px; border:1px solid var(--line); border-radius:10px; color:var(--ink); background:var(--paper); font:inherit; }
+.history-editor-metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+.history-editor-actions { margin-top:20px; }

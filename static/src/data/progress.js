@@ -41,6 +41,7 @@ export const buildProgressFacts = routines => (routines || []).flatMap(routine =
     const primaryExercise = primaryExerciseFor(workout);
     const lift = normalizeMainLift(primaryExercise?.movement);
     const splits = completedSets(primaryExercise)
+      .filter(set => set.splitSeconds !== null && set.splitSeconds !== undefined && set.splitSeconds !== '')
       .map(set => numeric(set.splitSeconds))
       .filter(value => value !== null && value >= 0)
       .sort((a, b) => a - b);

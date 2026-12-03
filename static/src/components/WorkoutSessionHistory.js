@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatDuration } from './WorkoutSession';
 import { isTabataRound } from '../data/tabata';
+import { WorkoutHistoryEditor } from './WorkoutHistoryEditor';
 
 export const WorkoutSummary = ({ workout, onDone }) => {
   const sets = workout.session.exercises.flatMap(exercise => exercise.sets);
@@ -33,13 +34,18 @@ export const WorkoutSummary = ({ workout, onDone }) => {
   );
 };
 
-export const WorkoutSessionHistory = ({ workout }) => {
+export const WorkoutSessionHistory = ({ workout, onSave, onEditingChange }) => {
+  const [editing, setEditing] = useState(false);
+  const changeEditing = value => {
+    setEditing(value);
+    onEditingChange?.(value);
+  };
   const session = workout.session;
   const intervals = useMemo(() => {
     const result = new Map();
     let previous = 0;
     session.exercises.flatMap(exercise => exercise.sets)
-      .filter(set => set.status === 'completed')
+      .filter(set => set.status === 'completed' && Number.isFinite(set.splitSeconds) && set.splitSeconds >= 0)
       .sort((a, b) => a.splitSeconds - b.splitSeconds)
       .forEach(set => {
         result.set(set.id, set.splitSeconds - previous);
@@ -48,8 +54,15 @@ export const WorkoutSessionHistory = ({ workout }) => {
     return result;
   }, [session]);
 
+  if (editing) return <WorkoutHistoryEditor workout={workout} onCancel={() => changeEditing(false)}
+    onSave={async (draft, original) => {
+      await onSave(draft, original);
+      changeEditing(false);
+    }} />;
+
   return (
     <div className="session-history">
+      {onSave && workout.completedAt && session.status === 'completed' && <button className="secondary-button full-button" type="button" onClick={() => changeEditing(true)}>Edit recorded workout</button>}
       <div className="history-summary">
         <span><small>Workout time</small><strong>{formatDuration(session.elapsedSeconds)}</strong></span>
         <span><small>Main-lift RPE</small><strong>{session.rpe || '—'}</strong></span>
@@ -71,7 +84,9 @@ export const WorkoutSessionHistory = ({ workout }) => {
                       {tabata
                         ? <span>{legacyRound ? '20 seconds sprint / 10 seconds rest' : 'Tabata finisher complete'}{set.tabataTimer && ` · ${formatDuration(Math.floor(set.tabataTimer.elapsedMs / 1000))}`}</span>
                         : <span>{set.actualWeight !== '' ? `${set.actualWeight} lb` : 'Open weight'} × {set.actualReps !== '' ? `${set.actualReps} reps` : 'open reps'}</span>}
-                      <small>Split {formatDuration(set.splitSeconds)} · Interval {formatDuration(intervals.get(set.id))}</small>
+                      <small>{intervals.has(set.id)
+                        ? <>Split {formatDuration(set.splitSeconds)} · Interval {formatDuration(intervals.get(set.id))}</>
+                        : 'Set time not recorded'}</small>
                       {!tabata && (String(set.actualWeight) !== String(set.plannedWeight) || String(set.actualReps) !== String(set.plannedReps)) && (
                         <small>Plan: {set.plannedWeight !== '' ? `${set.plannedWeight} lb` : 'open weight'} × {set.plannedReps || 'open reps'}</small>
                       )}

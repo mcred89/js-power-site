@@ -866,6 +866,28 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
     completeWorkout(target, false);
   };
 
+  const saveRecordedWorkout = async (draft, original) => {
+    const { updateRecordedWorkout } = await import('./data/workoutHistory');
+    const current = routinesRef.current.find(item => item.id === routine.id);
+    const target = current?.workouts.find(item => item.id === original.id);
+    if (!target || JSON.stringify(target) !== JSON.stringify(original)) {
+      throw new Error('This workout changed while you were editing. Cancel and reopen the editor to use the latest record.');
+    }
+    const updated = updateRecordedWorkout(current, original.id, draft);
+    try {
+      await saveRoutine(updated, record => applyBatch({
+        puts: { routines: [record] },
+        conditions: { routines: [{ key: current.id, expected: current }] },
+      }), true);
+    } catch (error) {
+      if (error.name === 'BatchConflictError') {
+        throw new Error('This plan changed in another window. Reload it before editing this workout again.');
+      }
+      throw error;
+    }
+    flash('Recorded workout updated.');
+  };
+
   const confirmDeleteWorkout = async () => {
     if (!workoutToDelete || workoutToDelete.completedAt) return;
     const { deleteFutureWorkout } = await import('./data/workoutActions');
@@ -1181,6 +1203,7 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
               onSaveLog={entries => saveStrongmanLog(routine.id, entries)}
               onSaveTraining={(entries, queue) => saveStrongmanChanges(routine.id, 'training', { workoutId: workout.id, entries, queue })}
               onComplete={completeStrongmanDay}
+              onSaveRecorded={saveRecordedWorkout}
               onDelete={() => setWorkoutToDelete(workout)}
             />
           </Suspense>
@@ -1191,10 +1214,10 @@ const TrackerApp = ({ appearance, onAppearanceChange }) => {
             <div className="detail-heading"><h1>{workout.name}</h1>{!workout.completedAt && <button className="secondary-button" type="button" onClick={() => setEditingWorkout(!editingWorkout)}>{editingWorkout ? 'Done editing' : 'Edit exercises'}</button>}</div>
             <WorkoutMaxes routine={routine} workout={workout} />
             {workout.session?.status === 'completed'
-              ? <Suspense fallback={<TrackerScreenFallback label="workout history" />}><WorkoutSessionHistory workout={workout} /></Suspense>
+              ? <Suspense fallback={<TrackerScreenFallback label="workout history" />}><WorkoutSessionHistory key={workout.id} workout={workout} onSave={saveRecordedWorkout} onEditingChange={setEditingWorkout} /></Suspense>
               : <WorkoutExercises routine={routine} workout={workout} editable={editingWorkout} onChange={editExercise} />}
             {workout.completedAt
-              ? <button className="secondary-button full-button" type="button" onClick={() => reopenCompletedWorkout(workout)}>Return to workout queue</button>
+              ? !editingWorkout && <button className="secondary-button full-button" type="button" onClick={() => reopenCompletedWorkout(workout)}>Return to workout queue</button>
               : <div className="workout-actions"><button className="primary-button complete-button" type="button" onClick={() => startWorkout(workout)}>Start workout</button><button className="danger-button" type="button" onClick={() => setWorkoutToDelete(workout)}>Delete future workout</button></div>}
           </section>
         ) : view === 'today' && !todayRoutinesLoaded ? (

@@ -5,10 +5,11 @@ import { WorkoutSessionHistory } from './WorkoutSessionHistory';
 import { visibleExercise } from '../data/routines';
 import { WorkoutWeekLabel } from './WorkoutWeekLabel';
 
-export const StrongmanDay = ({ routine, workout, calendarWeek, routines, competition, competitionHistory = [], onBack, onSaveLog, onSaveTraining, onComplete, onDelete }) => {
+export const StrongmanDay = ({ routine, workout, calendarWeek, routines, competition, competitionHistory = [], onBack, onSaveLog, onSaveTraining, onSaveRecorded, onComplete, onDelete }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [editingHistory, setEditingHistory] = useState(false);
   const legacyExercises = (workout.exercises || []).map(visibleExercise).filter(exercise => (
     exercise.movement !== 'Strongman day' || exercise.weight !== '' || exercise.prescription
   ));
@@ -35,7 +36,7 @@ export const StrongmanDay = ({ routine, workout, calendarWeek, routines, competi
     </details>
     {workout.session?.status === 'completed' && <details>
       <summary>Previously recorded workout</summary>
-      <WorkoutSessionHistory workout={workout} />
+      <WorkoutSessionHistory workout={workout} onSave={onSaveRecorded} onEditingChange={setEditingHistory} />
     </details>}
     {!workout.session && legacyExercises.length > 0 && <details>
       <summary>Previously entered exercises</summary>
@@ -45,10 +46,10 @@ export const StrongmanDay = ({ routine, workout, calendarWeek, routines, competi
       </p>)}
     </details>}
     {error && <p role="alert">{error}</p>}
-    <button className="primary-button full-button" type="button" onClick={complete} disabled={busy || editing || Boolean(workout.strongmanQueue?.length)}>
+    <button className="primary-button full-button" type="button" onClick={complete} disabled={busy || editing || editingHistory || Boolean(workout.strongmanQueue?.length)}>
       {busy ? 'Saving…' : workout.completedAt ? 'Return to workout queue' : 'Finish strongman day'}
     </button>
-    {editing && <p className="field-help">Save or cancel your changes before finishing the day.</p>}
+    {(editing || editingHistory) && <p className="field-help">Save or cancel your changes before finishing the day.</p>}
     {Boolean(workout.strongmanQueue?.length) && <p className="field-help">Log, skip, or clear the remaining copied sets before finishing.</p>}
     {!workout.completedAt && onDelete && <button className="danger-button full-button" type="button" onClick={onDelete} disabled={busy || editing}>Delete future workout</button>}
   </section>;
