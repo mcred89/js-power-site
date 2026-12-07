@@ -820,7 +820,7 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
   });
 
   before.routine.workouts.filter(workout => workout.name === 'Press').forEach(workout => {
-    expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Tabata sprints', 'Curls']);
+    expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Curls', 'Tabata sprints']);
   });
 
   await page.reload();
@@ -909,9 +909,8 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
     expect(workout.exercises.some(exercise => exercise.generated.movement === 'Tabata sprints')).toBe(workout.name !== 'Deadlift');
     expect(workout.exercises.filter(exercise => exercise.generated.movement === 'Curls')).toHaveLength(workout.name === 'Press' ? 0 : 1);
     if (workout.name !== 'Press') {
-      expect(workout.exercises[workout.exercises.length - 1].generated.movement).toBe('Curls');
-      expect(workout.exercises[workout.exercises.length - 2].generated.movement).toBe(
-        workout.name === 'Squat' ? 'Tabata sprints' : 'Strongman event: Sandbag carry',
+      expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(
+        workout.name === 'Squat' ? ['Curls', 'Tabata sprints'] : ['Strongman event: Sandbag carry', 'Curls'],
       );
     }
     const retained = previous.exercises.filter(exercise => (

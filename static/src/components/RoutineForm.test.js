@@ -204,8 +204,8 @@ it('lets every lifting day combine optional biceps curls, Tabata sprints, and St
   act(() => div.querySelector('[name="pressBicepsEnabled"]').click());
   expect(div.querySelector('[name="pressEventEnabled"]').checked).toBe(true);
   expect(div.querySelector('[name="deadliftTabataEnabled"]').checked).toBe(true);
-  expect(div.textContent).toContain('8 rounds of 20 seconds sprint / 10 seconds rest after accessories and Strongman work, before biceps curls.');
-  expect(div.textContent).toContain('Curls always come last, after Strongman events and Tabata sprints.');
+  expect(div.textContent).toContain('Finish with 8 rounds of 20 seconds sprint / 10 seconds rest after accessories, Strongman work, and biceps curls.');
+  expect(div.textContent).toContain('curls to any lifting day, after Strongman events and before Tabata sprints.');
 
   act(() => div.querySelector('form').dispatchEvent(new Event('submit', {
     bubbles: true,

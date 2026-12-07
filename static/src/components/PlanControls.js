@@ -102,7 +102,7 @@ export const PlanSetup = ({ routine }) => {
       </div>
       <div className="setup-section">
         <h3>Biceps curls</h3>
-        <p>Always last, after Strongman events and Tabata sprints.</p>
+        <p>After Strongman events and before Tabata sprints.</p>
         <dl className="setup-events">
           {eventLifts.map(([key, label]) => (
             <div key={key}><dt>{label}</dt><dd>{inputs[`${key}BicepsEnabled`] ? '3 sets × 5–20 reps' : 'None'}</dd></div>
@@ -120,7 +120,7 @@ export const PlanSetup = ({ routine }) => {
       </div>
       <div className="setup-section">
         <h3>Tabata sprints</h3>
-        <p>After accessories and Strongman work, before biceps curls.</p>
+        <p>Always last, after accessories, Strongman work, and biceps curls.</p>
         <dl className="setup-events">
           {eventLifts.map(([key, label]) => (
             <div key={key}><dt>{label}</dt><dd>{inputs[`${key}TabataEnabled`] ? '8 rounds · 20 seconds sprint / 10 seconds rest' : 'None'}</dd></div>

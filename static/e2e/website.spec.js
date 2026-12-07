@@ -35,13 +35,13 @@ test('normal website generates, edits, exports, and copies a routine', async ({ 
   await expect(page.getByText('Squat back-off: 175 lb')).toBeVisible();
   const firstDayExercises = page.locator('.day').first().locator('li');
   await expect(firstDayExercises.nth(-3)).toHaveText('Strongman event: Yoke carry · 3 × 1');
-  await expect(firstDayExercises.nth(-2)).toHaveText('Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest');
-  await expect(firstDayExercises.last()).toHaveText('Curls · 3 × 5–20');
+  await expect(firstDayExercises.nth(-2)).toHaveText('Curls · 3 × 5–20');
+  await expect(firstDayExercises.last()).toHaveText('Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest');
   for (const lift of ['Squat', 'Press', 'Deadlift']) {
     const days = page.locator('.day').filter({ has: page.getByRole('heading', { name: new RegExp(`· ${lift}$`) }) });
     await expect(days.getByText('Curls · 3 × 5–20', { exact: true })).toHaveCount(lift === 'Press' ? 0 : 5);
     if (lift !== 'Press') {
-      for (const day of await days.all()) await expect(day.locator('li').last()).toHaveText('Curls · 3 × 5–20');
+      for (const day of await days.all()) await expect(day.locator('li').nth(lift === 'Squat' ? -2 : -1)).toHaveText('Curls · 3 × 5–20');
     }
   }
   const csvDownload = page.waitForEvent('download');
@@ -56,8 +56,8 @@ test('normal website generates, edits, exports, and copies a routine', async ({ 
   expect(csv).not.toContain('"Press","Curls"');
   expect(csv.split('\n').filter(row => row.startsWith('"1","1","1","Squat",')).slice(-3)).toEqual([
     '"1","1","1","Squat","Strongman event: Yoke carry","","3 × 1"',
-    '"1","1","1","Squat","Tabata sprints","","8 rounds: 20 seconds sprint / 10 seconds rest"',
     '"1","1","1","Squat","Curls","","3 × 5–20"',
+    '"1","1","1","Squat","Tabata sprints","","8 rounds: 20 seconds sprint / 10 seconds rest"',
   ]);
   await page.getByRole('button', { name: 'Copy Markdown' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
@@ -92,8 +92,8 @@ test('normal website supports short high-volume strongman routines', async ({ pa
   await expect(pressDays).toHaveCount(5);
   for (const day of await pressDays.all()) {
     await expect(day.locator('li').nth(-3)).toHaveText('Strongman event: Log clean and press · 4 × 3');
-    await expect(day.locator('li').nth(-2)).toHaveText('Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest');
-    await expect(day.locator('li').last()).toHaveText('Curls · 3 × 5–20');
+    await expect(day.locator('li').nth(-2)).toHaveText('Curls · 3 × 5–20');
+    await expect(day.locator('li').last()).toHaveText('Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest');
   }
   await expect(page.getByText('Tabata sprints ·', { exact: false })).toHaveCount(5);
 });

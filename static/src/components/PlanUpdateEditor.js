@@ -254,7 +254,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
         <form className="panel plan-update-panel" onSubmit={reviewChanges}>
           <fieldset className="plan-update-group plan-update-tabata">
             <legend>Tabata sprints</legend>
-            <p className="field-help">Add 8 rounds of 20 seconds sprint / 10 seconds rest after accessories and Strongman work, before biceps curls.</p>
+            <p className="field-help">Finish with 8 rounds of 20 seconds sprint / 10 seconds rest after accessories, Strongman work, and biceps curls.</p>
             <div className="plan-update-checks">
               {lifts.map(({ key, label }) => (
                 <label className="check-label standalone-check" key={key}>

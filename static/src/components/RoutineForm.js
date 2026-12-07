@@ -331,7 +331,7 @@ export class RoutineForm extends Component {
           </fieldset>
           <fieldset className="event-group">
             <legend className="option-title">Tabata sprints <span className="optional-label">Optional</span></legend>
-            <p className="field-help">Add 8 rounds of 20 seconds sprint / 10 seconds rest after accessories and Strongman work, before biceps curls.</p>
+            <p className="field-help">Finish with 8 rounds of 20 seconds sprint / 10 seconds rest after accessories, Strongman work, and biceps curls.</p>
             {eventLifts.map(({ key, label }) => (
               <div className="event-option" key={key}>
                 <label className="check-label">

@@ -88,13 +88,13 @@ const getExercises = (day, props) => {
     weight: '',
     prescription: `${props[`${day.eventKey}EventSets`]} × ${props[`${day.eventKey}EventReps`]}`,
   });
-  // Tabata follows the main work and events; optional curls always come last.
+  // Curls follow Strongman events, and Tabata finishes the workout.
+  if (props[`${day.eventKey}BicepsEnabled`]) exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
   if (props[`${day.eventKey}TabataEnabled`]) exercises.push({
     movement: 'Tabata sprints',
     weight: '',
     prescription: TABATA_PRESCRIPTION,
   });
-  if (props[`${day.eventKey}BicepsEnabled`]) exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
   return exercises;
 };
 

@@ -1,7 +1,6 @@
-import { adaptiveCycleMaxes, createRoutine, visibleExercise } from './routines';
+import { adaptiveCycleMaxes, createRoutine } from './routines';
 import { hasAdaptiveProgression } from './routineGeneration';
-import { isTabataExercise } from './tabata';
-import { isGeneratedBiceps, moveBicepsLast } from './biceps';
+import { isGeneratedBiceps, orderWorkoutFinishers } from './biceps';
 import { isLengthenedCycle, isRescheduledCycle, isRemovedByShortening } from './cycleShortening';
 import { workoutStageKey as stageKey } from './deletedWorkoutStages';
 
@@ -49,12 +48,7 @@ const mergeGeneratedExercises = (workout, generatedWorkout) => {
   const retained = [...remaining].filter(exercise => (
     hasExerciseOverrides(exercise) || !generatedExerciseRole(exercise, workout)
   ));
-  const combined = [...exercises, ...retained];
-  const isFinisher = exercise => generatedExerciseRole(exercise, workout) === 'finisher' ||
-    isTabataExercise(visibleExercise(exercise));
-  return moveBicepsLast([
-    ...combined.filter(exercise => !isFinisher(exercise)), ...combined.filter(isFinisher),
-  ], workout.name);
+  return orderWorkoutFinishers([...exercises, ...retained], workout.name);
 };
 
 // Reuse this path for plan edits, max corrections, and adaptive recalculation so

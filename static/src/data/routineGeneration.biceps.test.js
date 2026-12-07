@@ -37,7 +37,7 @@ it.each(['squat', 'press', 'deadlift'])('adds curls only to the selected %s days
 
 it.each([
   ['3 weeks', 'Low'], ['3 weeks', 'High'], ['5 weeks', 'Low'], ['5 weeks', 'High'],
-])('keeps selected biceps last after events and Tabata across %s %s cycles', (duration, volume) => {
+])('keeps selected biceps after events and before Tabata across %s %s cycles', (duration, volume) => {
   const options = {
     ...inputs, ...allBiceps, mesoMode: true, includeBackoffSets: true, includeStrongmanDay: true,
     microCycles: [{ duration, volume }, { duration, volume }],
@@ -52,7 +52,7 @@ it.each([
       return;
     }
     expect(day.exercises.slice(-3).map(exercise => exercise.movement))
-      .toEqual(['Strongman event: Carry', 'Tabata sprints', 'Curls']);
+      .toEqual(['Strongman event: Carry', 'Curls', 'Tabata sprints']);
     expect(curls(day)).toHaveLength(1);
   }));
 });
@@ -70,13 +70,13 @@ it.each([false, true])('puts added Squat-day curls after Strongman work with Tab
     ...inputs, squatBicepsEnabled: true, squatTabataEnabled,
     squatEventEnabled: true, squatEventMovement: 'Yoke', squatEventSets: '3', squatEventReps: '1',
   });
-  const expected = ['Squat', 'Strongman event: Yoke', ...(squatTabataEnabled ? ['Tabata sprints'] : []), 'Curls'];
+  const expected = ['Squat', 'Strongman event: Yoke', 'Curls', ...(squatTabataEnabled ? ['Tabata sprints'] : [])];
   expect(routine.workouts[0].exercises.map(exercise => exercise.generated.movement)).toEqual(expected);
   const started = startWorkoutSession(routine, routine.workouts[0].id);
   expect(started.workouts[0].session.exercises.map(exercise => exercise.movement)).toEqual(expected);
 });
 
-const oldOrderedRoutine = () => {
+const oldOrderedRoutine = (curlsLast = false) => {
   const routine = createRoutine('profile', 'Previous order', {
     ...inputs, pressBicepsEnabled: true, pressTabataEnabled: true,
     pressEventEnabled: true, pressEventMovement: 'Log press', pressEventSets: '3', pressEventReps: '5',
@@ -84,15 +84,15 @@ const oldOrderedRoutine = () => {
   routine.workouts.filter(workout => workout.name === 'Press').forEach(workout => {
     const biceps = curls(workout)[0];
     workout.exercises = [...workout.exercises.filter(exercise => exercise !== biceps)];
-    workout.exercises.splice(2, 0, biceps);
+    workout.exercises.splice(curlsLast ? workout.exercises.length : 2, 0, biceps);
     // Older Press curls did not have a generated-role marker.
     delete biceps.generatedRole;
   });
   return routine;
 };
 
-it('reorders untouched future curls on plan updates while preserving every recorded or started snapshot', () => {
-  let routine = oldOrderedRoutine();
+it.each([false, true])('reorders untouched future curls while preserving every recorded or started snapshot (previously last=%s)', curlsLast => {
+  let routine = oldOrderedRoutine(curlsLast);
   routine.workouts[1].completedAt = '2026-12-07T12:00:00.000Z';
   routine = startWorkoutSession(routine, routine.workouts[4].id);
   routine.workouts[7].session = { status: 'paused', exercises: [] };
@@ -102,21 +102,21 @@ it('reorders untouched future curls on plan updates while preserving every recor
   const updated = updateRoutinePlan(routine, { pressEventMovement: 'Axle press' });
   [1, 4, 7, 10].forEach(index => expect(updated.workouts[index]).toBe(routine.workouts[index]));
   expect(updated.workouts[13].exercises.map(exercise => exercise.generated.movement))
-    .toEqual(['Press', 'Tricep extensions', 'Strongman event: Axle press', 'Tabata sprints', 'Curls']);
+    .toEqual(['Press', 'Tricep extensions', 'Strongman event: Axle press', 'Curls', 'Tabata sprints']);
   expect(updated.workouts[13].exercises.map(exercise => exercise.id).sort())
     .toEqual(oldFuture.exercises.map(exercise => exercise.id).sort());
   expect(getPlanUpdateSummary(routine, updated).changedWorkouts).toBe(1);
   expect(JSON.stringify(routine)).toBe(before);
 });
 
-it('puts curls last in fresh copies and templates without changing the older source routine', () => {
-  const routine = oldOrderedRoutine();
+it.each([false, true])('puts curls before Tabata in copies and templates without changing the source (previously last=%s)', curlsLast => {
+  const routine = oldOrderedRoutine(curlsLast);
   const before = JSON.stringify(routine);
   const copied = duplicateRoutine(routine, 'profile', 'Copy');
   const fromTemplate = createRoutineFromTemplate(createRoutineTemplate(routine, 'Template'), 'profile', 'Next');
   [copied, fromTemplate].forEach(plan => plan.workouts.filter(workout => workout.name === 'Press').forEach(workout => {
     expect(workout.exercises.slice(-3).map(exercise => exercise.generated.movement))
-      .toEqual(['Strongman event: Log press', 'Tabata sprints', 'Curls']);
+      .toEqual(['Strongman event: Log press', 'Curls', 'Tabata sprints']);
   }));
   expect(JSON.stringify(routine)).toBe(before);
 });
@@ -158,7 +158,7 @@ it.each(['Squat', 'Press', 'Deadlift'])('retains customized %s curls when disabl
   updated = refreshAdaptiveProgression(updated).routine;
   const workout = updated.workouts.find(workout => workout.id === saved.id);
   expect(curls(workout)).toEqual(curls(saved));
-  expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Tabata sprints', 'Curls']);
+  expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Curls', 'Tabata sprints']);
   expect(updated.workouts.filter(item => item.id !== saved.id).every(item => curls(item).length === 0)).toBe(true);
   updated = updateRoutinePlan(updated, allBiceps);
   const reenabled = updated.workouts.find(item => item.id === saved.id);
