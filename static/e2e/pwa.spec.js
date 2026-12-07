@@ -819,6 +819,10 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
     }
   });
 
+  before.routine.workouts.filter(workout => workout.name === 'Press').forEach(workout => {
+    expect(workout.exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Tabata sprints', 'Curls']);
+  });
+
   await page.reload();
   await page.getByRole('button', { name: 'Plans', exact: true }).click();
   const currentPlan = page.locator('.plan-card.selected');
@@ -904,6 +908,12 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
     expect(workout.effectiveMaxes.maxPress).toBeGreaterThanOrEqual(185);
     expect(workout.exercises.some(exercise => exercise.generated.movement === 'Tabata sprints')).toBe(workout.name !== 'Deadlift');
     expect(workout.exercises.filter(exercise => exercise.generated.movement === 'Curls')).toHaveLength(workout.name === 'Press' ? 0 : 1);
+    if (workout.name !== 'Press') {
+      expect(workout.exercises[workout.exercises.length - 1].generated.movement).toBe('Curls');
+      expect(workout.exercises[workout.exercises.length - 2].generated.movement).toBe(
+        workout.name === 'Squat' ? 'Tabata sprints' : 'Strongman event: Sandbag carry',
+      );
+    }
     const retained = previous.exercises.filter(exercise => (
       exercise.generated.movement !== 'Curls' &&
       (workout.name !== 'Deadlift' || exercise.generated.movement !== 'Tabata sprints')

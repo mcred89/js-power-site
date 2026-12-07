@@ -1,6 +1,7 @@
 import { adaptiveCycleMaxes, createRoutine, visibleExercise } from './routines';
 import { hasAdaptiveProgression } from './routineGeneration';
 import { isTabataExercise } from './tabata';
+import { isGeneratedBiceps, moveBicepsLast } from './biceps';
 import { isLengthenedCycle, isRescheduledCycle, isRemovedByShortening } from './cycleShortening';
 import { workoutStageKey as stageKey } from './deletedWorkoutStages';
 
@@ -20,9 +21,7 @@ const generatedExerciseRole = (exercise, workout) => {
   if (movement === workout.name || (workout.name === 'Strongman' && movement === 'Strongman day')) return 'primary';
   if (movement === `${workout.name} back-off`) return `backoff:${prescription}`;
   if (accessoryNames[workout.name]?.includes(movement)) return 'accessory';
-  // Before per-day biceps, only Press curls were generated. Unmarked curls on
-  // other days may be imported/custom work and must survive unrelated updates.
-  if (movement === 'Curls' && (workout.name === 'Press' || exercise.generatedRole === 'biceps')) return 'curls';
+  if (isGeneratedBiceps(exercise, workout.name)) return 'curls';
   if (typeof movement === 'string' && movement.startsWith('Strongman event: ')) return 'event';
   if (movement === 'Tabata sprints') return 'finisher';
   return null;
@@ -53,7 +52,9 @@ const mergeGeneratedExercises = (workout, generatedWorkout) => {
   const combined = [...exercises, ...retained];
   const isFinisher = exercise => generatedExerciseRole(exercise, workout) === 'finisher' ||
     isTabataExercise(visibleExercise(exercise));
-  return [...combined.filter(exercise => !isFinisher(exercise)), ...combined.filter(isFinisher)];
+  return moveBicepsLast([
+    ...combined.filter(exercise => !isFinisher(exercise)), ...combined.filter(isFinisher),
+  ], workout.name);
 };
 
 // Reuse this path for plan edits, max corrections, and adaptive recalculation so

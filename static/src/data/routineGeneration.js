@@ -83,18 +83,18 @@ const getExercises = (day, props) => {
   const weakPoint = props[`${day.eventKey}WeakPoint`];
   const accessoryMovement = accessoryMovements[day.lift]?.[weakPoint];
   if (accessoryMovement) exercises.push({ movement: accessoryMovement, weight: 0, prescription: '3 × 5–20' });
-  if (props[`${day.eventKey}BicepsEnabled`]) exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
   if (props[`${day.eventKey}EventEnabled`]) exercises.push({
     movement: `Strongman event: ${props[`${day.eventKey}EventMovement`]}`,
     weight: '',
     prescription: `${props[`${day.eventKey}EventSets`]} × ${props[`${day.eventKey}EventReps`]}`,
   });
-  // Finishers must follow every main lift, back-off set, accessory, and event.
+  // Tabata follows the main work and events; optional curls always come last.
   if (props[`${day.eventKey}TabataEnabled`]) exercises.push({
     movement: 'Tabata sprints',
     weight: '',
     prescription: TABATA_PRESCRIPTION,
   });
+  if (props[`${day.eventKey}BicepsEnabled`]) exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
   return exercises;
 };
 

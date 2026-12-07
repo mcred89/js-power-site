@@ -101,7 +101,7 @@ describe('updating an existing plan', () => {
     expect(findExercise(updated.workouts[1], 'Strongman event: Sandbag carry')).toMatchObject({
       id: event.id, overrides: { movement: 'Axle press' }, generated: { prescription: '4 × 8' },
     });
-    expect(exercises[exercises.length - 1].id).toBe(tabata.id);
+    expect(exercises.slice(-2).map(exercise => exercise.id)).toEqual([tabata.id, curls.id]);
     expect(updated.inputs.pressEventMovement).toBe('Sandbag carry');
     expect(getPlanUpdateSummary(routine, updated).preservedOverrides).toBe(3);
   });
@@ -132,7 +132,7 @@ describe('updating an existing plan', () => {
     });
     expect(exercises.find(exercise => exercise.id === unknown.id)).toEqual(unknown);
     expect(exercises.filter(exercise => exercise.generated.movement === 'Press back-off')).toHaveLength(1);
-    expect(exercises[exercises.length - 1].generated.movement).toBe('Tabata sprints');
+    expect(exercises.slice(-2).map(exercise => exercise.generated.movement)).toEqual(['Tabata sprints', 'Curls']);
     expect(visibleExercise(exercises.find(exercise => exercise.id === customized[0].id)).weight).toBe('45');
   });
 

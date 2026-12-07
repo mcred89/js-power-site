@@ -125,9 +125,10 @@ See the [web notification options](https://notifications.spec.whatwg.org/) and
 ## Tabata sprint finishers
 
 In **Build your routine**, select Squat, Press, or Deadlift days under **Tabata
-sprints**. Each selected day ends with eight rounds of 20 seconds sprinting and
-10 seconds rest. Tabata can be enabled alongside Strongman events and always
-follows the main lift, back-off sets, accessories, and Strongman work.
+sprints**. Each selected day includes eight rounds of 20 seconds sprinting and
+10 seconds rest. Tabata follows the main lift, back-off sets, other accessories,
+and Strongman work. Optional **Biceps curls** always come last, after Tabata when
+both are selected.
 
 The installed tracker treats the whole finisher as one set. **Start timer** runs
 a one-minute warm-up, then the sprints and rests automatically, completing the

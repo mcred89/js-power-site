@@ -9,7 +9,7 @@ const lifts = [
 const BicepsControls = ({ inputs, onChange, className = 'event-group' }) => (
   <fieldset className={className}>
     <legend className="option-title">Biceps curls <span className="optional-label">Optional</span></legend>
-    <p className="field-help">Add 3 sets of 5–20 curls to any lifting day, before Strongman events and Tabata sprints.</p>
+    <p className="field-help">Add 3 sets of 5–20 curls to any lifting day. Curls always come last, after Strongman events and Tabata sprints.</p>
     {lifts.map(({ key, label }) => (
       <div className="event-option" key={key}>
         <label className="check-label standalone-check">

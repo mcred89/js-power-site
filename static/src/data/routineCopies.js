@@ -1,6 +1,7 @@
 import { restoreLegacyEventSlots } from './retiredStrongman';
 import { cloneStrongmanCompetition } from './strongman';
 import { configuredRestCycles } from './deload';
+import { moveBicepsLast } from './biceps';
 
 // Copy and template creation are loaded only from plan actions.
 const makeId = () => {
@@ -37,7 +38,7 @@ export const duplicateRoutine = (routine, profileId, name) => {
       session: null,
       ...(workout.strongmanQueue !== undefined ? { strongmanQueue: [] } : {}),
       effectiveMaxes: workout.effectiveMaxes ? { ...workout.effectiveMaxes } : workout.effectiveMaxes,
-      exercises: workout.exercises.map(exercise => ({
+      exercises: moveBicepsLast(workout.exercises, workout.name).map(exercise => ({
         ...exercise,
         id: makeId(),
         generated: { ...exercise.generated },

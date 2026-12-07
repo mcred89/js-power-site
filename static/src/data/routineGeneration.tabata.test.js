@@ -67,16 +67,16 @@ it('retains the selected finishers through every chained microcycle', () => {
   }));
 });
 
-it('exports Tabata after accessories and strongman in CSV and Markdown', () => {
+it('exports Tabata after strongman and before optional curls in CSV and Markdown', () => {
   const options = { ...inputs, ...allFinishers, pressBicepsEnabled: true };
   const csv = routineToCsv(options).split('\n').filter(row => row.startsWith('"1","1","2","Press",'));
   expect(csv.slice(-3)).toEqual([
-    '"1","1","2","Press","Curls","","3 × 5–20"',
     '"1","1","2","Press","Strongman event: Log press","","4 × 3"',
     '"1","1","2","Press","Tabata sprints","","8 rounds: 20 seconds sprint / 10 seconds rest"',
+    '"1","1","2","Press","Curls","","3 × 5–20"',
   ]);
   expect(routineToMarkdown(options)).toContain(
-    '- Curls · 3 × 5–20\n- Strongman event: Log press · 4 × 3\n- Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest\n\n#### Day 3: Deadlift',
+    '- Strongman event: Log press · 4 × 3\n- Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest\n- Curls · 3 × 5–20\n\n#### Day 3: Deadlift',
   );
 });
 
