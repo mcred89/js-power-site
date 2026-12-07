@@ -89,6 +89,7 @@ describe('IndexedDB migrations', () => {
       { name: 'metadata', value: { key: 'dataSchemaVersion', value: 24 } },
       { name: 'metadata', value: { key: 'dataSchemaVersion', value: 25 } },
       { name: 'metadata', value: { key: 'dataSchemaVersion', value: 26 } },
+      { name: 'metadata', value: { key: 'dataSchemaVersion', value: 27 } },
     ]);
   });
 

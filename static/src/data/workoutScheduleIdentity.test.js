@@ -4,6 +4,7 @@ import { createRoutine } from './routines';
 import { addWorkoutSourceWeeks } from './workoutScheduleIdentity';
 import { DATABASE_VERSION, runDatabaseMigrations } from './storageMigrations';
 import { BACKUP_VERSION, backupMigrations, exportBackup, migrateBackup, parseBackup } from './storageBackup';
+import { addBicepsOptions } from './bicepsMigration';
 
 if (!global.structuredClone) {
   global.structuredClone = value => JSON.parse(JSON.stringify(value));
@@ -147,7 +148,7 @@ describe('source-week migration compatibility', () => {
     const snapshot = JSON.stringify(original);
     const migrated = migrateBackup(original);
     expect(migrated.routines[1]).toBe(unknown);
-    expect(migrated.templates[0]).toEqual({ ...template, inputs: { ...template.inputs, deloadInterval: 0 } });
+    expect(migrated.templates[0]).toEqual(addBicepsOptions({ ...template, inputs: { ...template.inputs, deloadInterval: 0 } }));
     expect(migrated.templates[0].inputs).not.toBe(template.inputs);
     expect(JSON.stringify(original)).toBe(snapshot);
     const restored = parseBackup(exportBackup(migrated.profiles, migrated.routines, migrated.templates));

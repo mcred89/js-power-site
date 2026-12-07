@@ -48,6 +48,7 @@ export const createRoutine = (profileId, name, inputs, resolvedCycleMaxes = [], 
           session: null,
           exercises: day.exercises.map(exercise => ({
             id: makeId(),
+            ...(exercise.movement === 'Curls' ? { generatedRole: 'biceps' } : {}),
             generated: { ...exercise },
             overrides: {},
           })),
@@ -62,6 +63,9 @@ export const createRoutine = (profileId, name, inputs, resolvedCycleMaxes = [], 
     profileId,
     name,
     inputs: {
+      squatBicepsEnabled: false,
+      pressBicepsEnabled: false,
+      deadliftBicepsEnabled: false,
       ...inputs,
       deloadInterval: Number(inputs.deloadInterval || 0),
       strongmanCompetition: inputs.strongmanCompetition

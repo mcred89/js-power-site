@@ -69,3 +69,26 @@ it('shows each lifting day Tabata setting alongside its Strongman event', () => 
   expect(div.textContent).toContain('Farmer carry · 3 sets × 1 reps');
   act(() => root.unmount());
 });
+
+it('shows the saved biceps selection for every lifting day', () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const div = document.createElement('div');
+  const root = createRoot(div);
+  act(() => root.render(<PlanSetup routine={{ inputs: {
+    squatBicepsEnabled: true,
+    pressBicepsEnabled: false,
+    deadliftBicepsEnabled: true,
+  } }} />));
+
+  const biceps = [...div.querySelectorAll('.setup-section')]
+    .find(section => section.querySelector('h3').textContent === 'Biceps curls');
+  expect([...biceps.querySelectorAll('dl > div')].map(row => ({
+    day: row.querySelector('dt').textContent,
+    prescription: row.querySelector('dd').textContent,
+  }))).toEqual([
+    { day: 'Squat day', prescription: '3 sets × 5–20 reps' },
+    { day: 'Press day', prescription: 'None' },
+    { day: 'Deadlift day', prescription: '3 sets × 5–20 reps' },
+  ]);
+  act(() => root.unmount());
+});

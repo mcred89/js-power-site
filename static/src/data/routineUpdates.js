@@ -15,7 +15,7 @@ const editableKeys = [
   'deloadInterval',
   ...liftKeys.flatMap(lift => [
     `${lift}EventEnabled`, `${lift}EventMovement`, `${lift}EventSets`, `${lift}EventReps`,
-    `${lift}TabataEnabled`,
+    `${lift}TabataEnabled`, `${lift}BicepsEnabled`,
   ]),
 ];
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -113,7 +113,7 @@ const updatedInputs = (original, changes) => {
   ].forEach(([key, choices]) => validateChoice(inputs[key] ?? '', choices, 'accessory focus'));
 
   const booleanKeys = ['includeBackoffSets', ...liftKeys.flatMap(lift => [
-    `${lift}EventEnabled`, `${lift}TabataEnabled`,
+    `${lift}EventEnabled`, `${lift}TabataEnabled`, `${lift}BicepsEnabled`,
   ])];
   booleanKeys.forEach(key => {
     if (inputs[key] !== undefined && typeof inputs[key] !== 'boolean') throw new Error('Choose whether to include each optional exercise.');

@@ -11,6 +11,19 @@ beforeEach(() => {
 });
 afterEach(() => act(() => root.unmount()));
 
+it('prefills biceps days from a template without changing its saved settings', () => {
+  const template = { name: 'Template', inputs: {
+    squatBicepsEnabled: true, pressBicepsEnabled: false, deadliftBicepsEnabled: true,
+  } };
+  const original = JSON.stringify(template);
+  act(() => root.render(<RoutineBuilderScreen profile={{ name: 'Alex' }} count={1} template={template} onCreate={() => {}} />));
+  expect(container.querySelector('[name="squatBicepsEnabled"]').checked).toBe(true);
+  expect(container.querySelector('[name="pressBicepsEnabled"]').checked).toBe(false);
+  expect(container.querySelector('[name="deadliftBicepsEnabled"]').checked).toBe(true);
+  act(() => container.querySelector('[name="squatBicepsEnabled"]').click());
+  expect(JSON.stringify(template)).toBe(original);
+});
+
 it('uses the profile competition as a shared reference instead of reviving a template meet', () => {
   const active = { id: 'active', name: 'Current meet', events: [] };
   const template = { name: 'Template', inputs: { includeStrongmanDay: true, strongmanCompetition: { id: 'old', name: 'Old meet', events: [] } } };

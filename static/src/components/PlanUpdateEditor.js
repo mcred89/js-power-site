@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import NumberInput from './NumberInput';
 import LiftProgressionControls from './LiftProgressionControls';
 import DeloadControls, { describeDeloadInterval } from './DeloadControls';
+import BicepsControls from './BicepsControls';
 import { getLiftProgressionMode } from '../data/routineGeneration';
 import { getPlanUpdateSummary, updateRoutinePlan } from '../data/routineUpdates';
 import { buildPlanCalendar, formatCalendarDate, localDateKey } from '../data/planCalendar';
@@ -48,6 +49,7 @@ const initialDraft = inputs => ({
   deadliftWeakPoint: inputs.deadliftWeakPoint || '',
   includeBackoffSets: Boolean(inputs.includeBackoffSets),
   ...Object.fromEntries(lifts.flatMap(({ key }) => [
+    [`${key}BicepsEnabled`, Boolean(inputs[`${key}BicepsEnabled`])],
     [`${key}TabataEnabled`, Boolean(inputs[`${key}TabataEnabled`])],
     [`${key}EventEnabled`, Boolean(inputs[`${key}EventEnabled`])],
     [`${key}EventMovement`, inputs[`${key}EventMovement`] || ''],
@@ -67,6 +69,7 @@ const describeChanges = (before, after) => {
     if (String(previous) !== String(next)) changes.push({ label, previous, next });
   };
   lifts.forEach(({ key, label }) => add(`${label} day Tabata`, before[`${key}TabataEnabled`] ? 'On' : 'Off', after[`${key}TabataEnabled`] ? 'On' : 'Off'));
+  lifts.forEach(({ key, label }) => add(`${label} day biceps curls`, before[`${key}BicepsEnabled`] ? 'On' : 'Off', after[`${key}BicepsEnabled`] ? 'On' : 'Off'));
   lifts.forEach(({ max, label }) => add(`${label} starting max`, `${Number(before[max])} lb`, `${Number(after[max])} lb`));
   if (after.mesoMode) {
     add('Max progression', progressionLabels[before.maxProgressionMode], progressionLabels[after.maxProgressionMode]);
@@ -261,6 +264,7 @@ export const PlanUpdateEditor = ({ routine, onSave, onCancel }) => {
               ))}
             </div>
           </fieldset>
+          <BicepsControls inputs={draft} onChange={changeInput} className="plan-update-group" />
           <fieldset className="plan-update-group">
             <legend>Weights and progression</legend>
             <p className="field-help">Use pounds. Starting maxes are the baseline for cycle 1. Each future workout uses its original cycle number and the plan's weekly percentages; changing volume changes those prescriptions. Past workouts stay unchanged.</p>

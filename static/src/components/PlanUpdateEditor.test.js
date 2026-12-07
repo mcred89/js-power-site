@@ -136,6 +136,36 @@ it('reviews removing deadlift Tabata while preserving past and started workouts'
   }));
 });
 
+it('reviews moving biceps to any lifting days and saves only after confirmation', async () => {
+  const routine = createRoutine('profile', 'Curls plan', {
+    ...inputs, squatBicepsEnabled: false, pressBicepsEnabled: true, deadliftBicepsEnabled: false,
+  });
+  const original = JSON.stringify(routine);
+  const onSave = jest.fn().mockResolvedValue(undefined);
+  act(() => root.render(<PlanUpdateEditor routine={routine} onSave={onSave} onCancel={() => {}} />));
+  expect(container.querySelector('[name="squatBicepsEnabled"]').checked).toBe(false);
+  expect(container.querySelector('[name="pressBicepsEnabled"]').checked).toBe(true);
+  expect(container.querySelector('[name="deadliftBicepsEnabled"]').checked).toBe(false);
+  expect(button('Review changes').disabled).toBe(true);
+  ['squat', 'press', 'deadlift'].forEach(lift => click(container.querySelector(`[name="${lift}BicepsEnabled"]`)));
+  review();
+  expect(container.querySelector('.plan-update-changes').textContent).toBe(
+    'Squat day biceps curlsFromOffToOnPress day biceps curlsFromOnToOffDeadlift day biceps curlsFromOffToOn'
+  );
+  expect(container.textContent).toContain('15 future workouts will change');
+  expect(onSave).not.toHaveBeenCalled();
+  expect(JSON.stringify(routine)).toBe(original);
+  click(button('Back to editing'));
+  expect(container.querySelector('[name="squatBicepsEnabled"]').checked).toBe(true);
+  expect(container.querySelector('[name="pressBicepsEnabled"]').checked).toBe(false);
+  expect(container.querySelector('[name="deadliftBicepsEnabled"]').checked).toBe(true);
+  review();
+  await act(async () => button('Save update').click());
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    squatBicepsEnabled: true, pressBicepsEnabled: false, deadliftBicepsEnabled: true,
+  }));
+});
+
 it('keeps the draft when going back and never saves when cancelling either step', () => {
   const onSave = jest.fn();
   const onCancel = jest.fn();

@@ -14,9 +14,10 @@ import { repairShortenedCycles } from './cycleShorteningRepair';
 import { addDeletedWorkoutStages } from './deletedWorkoutStages';
 import { addArchivedDeloadInterval, addDeloadInterval, validateDeloadRecord } from './deloadMigration';
 import { convertArchivedDeloadsToRest, convertDeloadsToRest } from './restDeloadMigration';
+import { addArchivedBicepsOptions, addBicepsOptions, validateBicepsRecord } from './bicepsMigration';
 
 // Backup preparation runs in the on-demand data task worker, outside startup.
-export const BACKUP_VERSION = 26;
+export const BACKUP_VERSION = 27;
 
 const addArchivedDeletedWorkoutStages = archives => {
   if (!Array.isArray(archives)) return archives;
@@ -199,6 +200,14 @@ export const backupMigrations = {
     templates: mapRestRecords(backup.templates, convertDeloadsToRest),
     archives: mapRestRecords(backup.archives, convertArchivedDeloadsToRest),
   }),
+  27: backup => ({
+    ...backup,
+    version: 27,
+    dataSchemaVersion: 27,
+    routines: mapRestRecords(backup.routines, addBicepsOptions),
+    templates: mapRestRecords(backup.templates, addBicepsOptions),
+    archives: mapRestRecords(backup.archives, addArchivedBicepsOptions),
+  }),
 };
 
 export const migrateBackup = original => {
@@ -240,6 +249,7 @@ export const parseBackup = contents => {
   }
   [...backup.routines, ...backup.templates].forEach(validateStrongmanRecord);
   [...backup.routines, ...backup.templates].forEach(validateDeloadRecord);
+  [...backup.routines, ...backup.templates].forEach(validateBicepsRecord);
   backup.profiles.forEach(validateProfileCompetitions);
   return backup;
 };

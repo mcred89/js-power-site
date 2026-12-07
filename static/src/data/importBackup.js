@@ -5,6 +5,7 @@ import { validateProfileCompetitions } from './strongmanCompetitions';
 import { workoutStageKey } from './deletedWorkoutStages';
 import { validateDeloadRecord } from './deloadMigration';
 import { convertArchivedDeloadsToRest, convertDeloadsToRest } from './restDeloadMigration';
+import { addArchivedBicepsOptions, addBicepsOptions, validateBicepsRecord } from './bicepsMigration';
 export { importPlanBatch, activateRoutineImport } from './importPersistence';
 
 const mergeRecord = (local, imported) => ({ ...imported, ...local });
@@ -189,13 +190,14 @@ export const createImportPlan = (backup, profiles, routines, templates = [], arc
   [...supported.routines, ...(supported.templates || [])].forEach(validateDeloadRecord);
   const incoming = {
     ...supported,
-    routines: supported.routines.map(convertDeloadsToRest),
-    templates: (supported.templates || []).map(convertDeloadsToRest),
-    archives: (supported.archives || []).map(convertArchivedDeloadsToRest),
+    routines: supported.routines.map(record => addBicepsOptions(convertDeloadsToRest(record))),
+    templates: (supported.templates || []).map(record => addBicepsOptions(convertDeloadsToRest(record))),
+    archives: (supported.archives || []).map(record => addArchivedBicepsOptions(convertArchivedDeloadsToRest(record))),
   };
   incoming.profiles.forEach(validateProfileCompetitions);
   [...incoming.routines, ...(incoming.templates || [])].forEach(validateStrongmanRecord);
   [...incoming.routines, ...(incoming.templates || [])].forEach(validateDeloadRecord);
+  [...incoming.routines, ...(incoming.templates || [])].forEach(validateBicepsRecord);
   const plan = {
     profiles: planStore(incoming.profiles, profiles, 'profile'),
     routines: planStore(incoming.routines, routines, 'routine'),

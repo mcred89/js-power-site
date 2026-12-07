@@ -98,7 +98,7 @@ it('purely migrates version 23 backups and keeps inferred manual deletions throu
   };
   const snapshot = JSON.stringify(original);
   const migrated = migrateBackup(original);
-  expect(migrated).toEqual(backupMigrations[26](backupMigrations[25](backupMigrations[24](original))));
+  expect(migrated).toEqual(backupMigrations[27](backupMigrations[26](backupMigrations[25](backupMigrations[24](original)))));
   expect(migrated).toMatchObject({ version: BACKUP_VERSION, dataSchemaVersion: DATABASE_VERSION, extension: original.extension });
   expect(migrated.routines[0]).toEqual({ ...plan, deletedWorkoutStages: ['0:Deadlift:1'] });
   expect(migrated.routines[1]).toBe(unknown);

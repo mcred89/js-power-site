@@ -101,6 +101,14 @@ export const PlanSetup = ({ routine }) => {
         </dl>
       </div>
       <div className="setup-section">
+        <h3>Biceps curls</h3>
+        <dl className="setup-events">
+          {eventLifts.map(([key, label]) => (
+            <div key={key}><dt>{label}</dt><dd>{inputs[`${key}BicepsEnabled`] ? '3 sets × 5–20 reps' : 'None'}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <div className="setup-section">
         <h3>Strongman events</h3>
         <dl className="setup-events">
           {eventLifts.map(([key, label]) => {

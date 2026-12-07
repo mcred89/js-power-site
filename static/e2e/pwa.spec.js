@@ -142,7 +142,7 @@ test('PWA upgrades a version 11 training database while preserving ordinary stro
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
   const backup = JSON.parse(Buffer.concat(chunks).toString());
-  expect(backup).toMatchObject({ version: 26, dataSchemaVersion: 26 });
+  expect(backup).toMatchObject({ version: 27, dataSchemaVersion: 27 });
   expect(backup.routines).toHaveLength(1);
   expect(backup.routines[0].inputs).toEqual({
     ...seeded.strength.inputs,
@@ -150,6 +150,7 @@ test('PWA upgrades a version 11 training database while preserving ordinary stro
     liftProgressionModes: {},
     strongmanCompetition: null,
     squatTabataEnabled: false, pressTabataEnabled: false, deadliftTabataEnabled: false,
+    squatBicepsEnabled: false, pressBicepsEnabled: true, deadliftBicepsEnabled: false,
   });
   expect(backup.routines[0].workouts[0]).toEqual(seeded.strength.workouts[0]);
   expect(backup.routines[0].strongmanLog).toEqual([]);
@@ -190,7 +191,7 @@ test('PWA upgrades a version 11 training database while preserving ordinary stro
     database.close();
     return result;
   });
-  expect(persisted).toEqual({ version: 26, archives: backup.archives });
+  expect(persisted).toEqual({ version: 27, archives: backup.archives });
 });
 
 const readWorkoutSession = async page => page.evaluate(async () => {
@@ -731,7 +732,9 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
   await page.getByLabel('Reps', { exact: true }).fill('1');
   for (const lift of ['Squat', 'Press', 'Deadlift']) {
     await page.getByLabel(`Add Tabata sprints to ${lift} day`).check();
+    await expect(page.getByLabel(`Add biceps curls to ${lift} day`)).not.toBeChecked();
   }
+  await page.getByLabel('Add biceps curls to Press day').check();
   await page.getByRole('button', { name: /Generate plan/ }).click();
   await expect(page.getByText('Routine created on this phone.')).toBeVisible();
 
@@ -834,6 +837,9 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
   await expect(page.getByLabel('Deadlift max')).toHaveValue('405');
   await expect(page.getByLabel('Deadlift increase')).toHaveValue('10');
   await expect(page.getByLabel('Add Tabata sprints to Deadlift day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Press day')).toBeChecked();
+  await page.getByLabel('Add biceps curls to Press day').uncheck();
+  await page.getByLabel('Add biceps curls to Squat day').check();
   await page.getByLabel('Add Tabata sprints to Deadlift day').uncheck();
   await page.getByLabel('Deadlift max').fill('450');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -842,6 +848,11 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
 
   await currentPlan.getByRole('button', { name: 'Update plan', exact: true }).click();
   await expect(page.getByLabel('Add Tabata sprints to Deadlift day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Squat day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Press day')).toBeChecked();
+  await page.getByLabel('Add biceps curls to Press day').uncheck();
+  await page.getByLabel('Add biceps curls to Squat day').check();
+  await page.getByLabel('Add biceps curls to Deadlift day').check();
   await expect(page.getByLabel('Deadlift max')).toHaveValue('405');
   await page.getByLabel('Add Tabata sprints to Deadlift day').uncheck();
   await page.getByLabel('Deadlift max').fill('450');
@@ -857,11 +868,15 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
   await expect(page.getByRole('heading', { name: 'Review changes', exact: true })).toBeVisible();
   await expect(page.locator('.plan-update-changes')).toContainText('Deadlift progression');
   await expect(page.locator('.plan-update-changes')).toContainText('25 lb');
+  await expect(page.locator('.plan-update-changes')).toContainText('biceps');
   await page.screenshot({ path: testInfo.outputPath('update-plan-review.png'), fullPage: true });
   expect(await readStoredPlan()).toEqual(before);
   await page.getByRole('button', { name: 'Back to editing', exact: true }).click();
   await expect(page.getByLabel('Deadlift max')).toHaveValue('450');
   await expect(page.getByLabel('Add Tabata sprints to Deadlift day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Squat day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Press day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Deadlift day')).toBeChecked();
   await page.getByRole('button', { name: 'Review changes', exact: true }).click();
   await page.getByRole('button', { name: 'Save update', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Plans', exact: true })).toBeVisible();
@@ -873,6 +888,7 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
     maxDead: '450', deadliftIncrement: '25', deadliftEventMovement: 'Sandbag carry',
     maxProgressionMode: 'adaptive', liftProgressionModes: { deadlift: 'fixed' },
     squatTabataEnabled: true, pressTabataEnabled: true, deadliftTabataEnabled: false,
+    squatBicepsEnabled: true, pressBicepsEnabled: false, deadliftBicepsEnabled: true,
   });
   expect(after.routine.workouts.map(workout => [workout.id, workout.sequence])).toEqual(
     before.routine.workouts.map(workout => [workout.id, workout.sequence]),
@@ -887,11 +903,14 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
     expect(workout.effectiveMaxes.maxSquat).toBeGreaterThanOrEqual(315);
     expect(workout.effectiveMaxes.maxPress).toBeGreaterThanOrEqual(185);
     expect(workout.exercises.some(exercise => exercise.generated.movement === 'Tabata sprints')).toBe(workout.name !== 'Deadlift');
+    expect(workout.exercises.filter(exercise => exercise.generated.movement === 'Curls')).toHaveLength(workout.name === 'Press' ? 0 : 1);
     const retained = previous.exercises.filter(exercise => (
-      workout.name !== 'Deadlift' || exercise.generated.movement !== 'Tabata sprints'
+      exercise.generated.movement !== 'Curls' &&
+      (workout.name !== 'Deadlift' || exercise.generated.movement !== 'Tabata sprints')
     ));
-    expect(workout.exercises.map(exercise => exercise.id)).toEqual(retained.map(exercise => exercise.id));
-    expect(workout.exercises.map(exercise => exercise.overrides)).toEqual(retained.map(exercise => exercise.overrides));
+    const retainedAfter = workout.exercises.filter(exercise => exercise.generated.movement !== 'Curls');
+    expect(retainedAfter.map(exercise => exercise.id)).toEqual(retained.map(exercise => exercise.id));
+    expect(retainedAfter.map(exercise => exercise.overrides)).toEqual(retained.map(exercise => exercise.overrides));
     if (workout.name === 'Deadlift') {
       expect(workout.exercises.find(exercise => exercise.generated.movement.startsWith('Strongman event:')).generated).toMatchObject({
         movement: 'Strongman event: Sandbag carry', prescription: '3 × 1',
@@ -906,6 +925,9 @@ test('PWA updates the current plan while preserving recorded workouts and the wo
   await expect(page.getByLabel('Add Tabata sprints to Squat day')).toBeChecked();
   await expect(page.getByLabel('Add Tabata sprints to Press day')).toBeChecked();
   await expect(page.getByLabel('Add Tabata sprints to Deadlift day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Squat day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Press day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Deadlift day')).toBeChecked();
   await expect(page.getByLabel('Deadlift max')).toHaveValue('450');
   await expect(page.getByLabel('Deadlift increase')).toHaveValue('25');
   await expect(page.getByRole('combobox', { name: 'Max progression', exact: true })).toHaveValue('adaptive');

@@ -83,7 +83,7 @@ const getExercises = (day, props) => {
   const weakPoint = props[`${day.eventKey}WeakPoint`];
   const accessoryMovement = accessoryMovements[day.lift]?.[weakPoint];
   if (accessoryMovement) exercises.push({ movement: accessoryMovement, weight: 0, prescription: '3 × 5–20' });
-  if (day.lift === 'Press') exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
+  if (props[`${day.eventKey}BicepsEnabled`]) exercises.push({ movement: 'Curls', weight: '', prescription: '3 × 5–20' });
   if (props[`${day.eventKey}EventEnabled`]) exercises.push({
     movement: `Strongman event: ${props[`${day.eventKey}EventMovement`]}`,
     weight: '',

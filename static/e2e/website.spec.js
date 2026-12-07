@@ -19,21 +19,40 @@ test('normal website generates, edits, exports, and copies a routine', async ({ 
   await selectVolume(page, 'Low');
   await selectWeakPoints(page);
   await page.getByLabel('Include three descending back-off sets').check();
+  for (const lift of ['Squat', 'Press', 'Deadlift']) {
+    await expect(page.getByLabel(`Add biceps curls to ${lift} day`)).not.toBeChecked();
+  }
+  await page.getByLabel('Add biceps curls to Squat day').check();
+  await page.getByLabel('Add biceps curls to Deadlift day').check();
   await page.getByLabel('Add Tabata sprints to Squat day').check();
   await page.getByRole('button', { name: /Generate plan/ }).click();
 
   await expect(page.getByRole('heading', { name: '5 weeks. 15 sessions.' })).toBeVisible();
   await expect(page.getByText('Squat back-off: 175 lb')).toBeVisible();
   await expect(page.locator('.day').first().locator('li').last()).toHaveText('Tabata sprints · 8 rounds: 20 seconds sprint / 10 seconds rest');
+  for (const lift of ['Squat', 'Press', 'Deadlift']) {
+    const days = page.locator('.day').filter({ has: page.getByRole('heading', { name: new RegExp(`· ${lift}$`) }) });
+    await expect(days.getByText('Curls · 3 × 5–20', { exact: true })).toHaveCount(lift === 'Press' ? 0 : 5);
+  }
   const csvDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
-  await expect((await csvDownload).suggestedFilename()).toBe('strength-routine.csv');
+  const download = await csvDownload;
+  expect(download.suggestedFilename()).toBe('strength-routine.csv');
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const csv = Buffer.concat(chunks).toString();
+  expect(csv).toContain('"Squat","Curls","","3 × 5–20"');
+  expect(csv).toContain('"Deadlift","Curls","","3 × 5–20"');
+  expect(csv).not.toContain('"Press","Curls"');
   await page.getByRole('button', { name: 'Copy Markdown' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit your plan' }).click();
   await expect(page.getByLabel('Squat max')).toHaveValue('315');
   await expect(page.getByLabel('Add Tabata sprints to Squat day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Squat day')).toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Press day')).not.toBeChecked();
+  await expect(page.getByLabel('Add biceps curls to Deadlift day')).toBeChecked();
 });
 
 test('normal website supports short high-volume strongman routines', async ({ page }) => {
@@ -47,6 +66,7 @@ test('normal website supports short high-volume strongman routines', async ({ pa
   await page.getByLabel('Movement').fill('Log clean and press');
   await page.getByLabel('Sets').fill('4');
   await page.getByLabel('Reps').fill('3');
+  await page.getByLabel('Add biceps curls to Press day').check();
   await page.getByLabel('Add Tabata sprints to Press day').check();
   await page.getByRole('button', { name: /Generate plan/ }).click();
 
@@ -75,6 +95,7 @@ test('normal website supports chained mesocycles with increasing maxes', async (
   await expect(page.getByText('Maxes: Squat 315 lb · Press 185 lb · Deadlift 405 lb')).toBeVisible();
   await expect(page.getByText('Maxes: Squat 325 lb · Press 190 lb · Deadlift 415 lb')).toBeVisible();
   await expect(page.getByRole('heading', { name: '8 weeks. 30 sessions.' })).toBeVisible();
+  await expect(page.getByText('Curls · 3 × 5–20', { exact: true })).toHaveCount(0);
 });
 
 test('normal website creates mixed progression with fixed deadlift increases', async ({ page }, testInfo) => {

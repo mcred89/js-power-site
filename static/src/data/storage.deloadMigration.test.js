@@ -4,6 +4,7 @@ import { DATABASE_VERSION, runDatabaseMigrations } from './storageMigrations';
 import { BACKUP_VERSION, exportBackup, migrateBackup, parseBackup } from './storageBackup';
 import { createImportPlan } from './importBackup';
 import { convertDeloadsToRest } from './restDeloadMigration';
+import { addArchivedBicepsOptions, addBicepsOptions } from './bicepsMigration';
 
 if (!global.structuredClone) global.structuredClone = value => JSON.parse(JSON.stringify(value));
 
@@ -78,11 +79,11 @@ it.each([23, 24])('upgrades v%i routines, templates, and archives without insert
   await write(database, { routines: [plan, unknown, enabled], templates: [template], archives: [archive] });
   database.close();
   database = await open(factory, name, DATABASE_VERSION);
-  expect(await read(database, 'routines', plan.id)).toEqual(addDeloadInterval(plan));
-  expect(await read(database, 'templates', template.id)).toEqual(addDeloadInterval(template));
-  expect(await read(database, 'archives', archive.id)).toEqual(addArchivedDeloadInterval(archive));
+  expect(await read(database, 'routines', plan.id)).toEqual(addBicepsOptions(addDeloadInterval(plan)));
+  expect(await read(database, 'templates', template.id)).toEqual(addBicepsOptions(addDeloadInterval(template)));
+  expect(await read(database, 'archives', archive.id)).toEqual(addArchivedBicepsOptions(addArchivedDeloadInterval(archive)));
   expect(await read(database, 'routines', unknown.id)).toEqual(unknown);
-  expect(await read(database, 'routines', enabled.id)).toEqual(convertDeloadsToRest(enabled));
+  expect(await read(database, 'routines', enabled.id)).toEqual(addBicepsOptions(convertDeloadsToRest(enabled)));
   expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: DATABASE_VERSION });
   database.close();
 });
@@ -102,9 +103,9 @@ it('purely migrates a v24 backup, preserving unknown records, existing intervals
   const snapshot = JSON.stringify(original);
   const migrated = migrateBackup(original);
   expect(migrated).toMatchObject({ version: BACKUP_VERSION, dataSchemaVersion: DATABASE_VERSION, extension: original.extension });
-  expect(migrated.routines[0]).toEqual(addDeloadInterval(plan));
+  expect(migrated.routines[0]).toEqual(addBicepsOptions(addDeloadInterval(plan)));
   expect(migrated.routines[0].workouts).toBe(plan.workouts);
-  expect(migrated.routines.slice(1)).toEqual([convertDeloadsToRest(enabled), unknown, opaque]);
+  expect(migrated.routines.slice(1)).toEqual([addBicepsOptions(convertDeloadsToRest(enabled)), unknown, opaque]);
   expect(migrated.routines[1].retiredDeloadWorkouts[0]).toBe(enabled.workouts[1]);
   expect(migrated.routines[2]).toBe(unknown);
   expect(migrated.routines[3]).toBe(opaque);

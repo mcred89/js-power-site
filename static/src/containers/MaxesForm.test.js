@@ -67,6 +67,9 @@ it('prefills editable generator settings from a template', () => {
     squatTabataEnabled: true,
     pressTabataEnabled: false,
     deadliftTabataEnabled: true,
+    squatBicepsEnabled: true,
+    pressBicepsEnabled: false,
+    deadliftBicepsEnabled: true,
   }} />));
 
   expect(formRef.current.state).toMatchObject({
@@ -77,6 +80,9 @@ it('prefills editable generator settings from a template', () => {
     squatTabataEnabled: true,
     pressTabataEnabled: false,
     deadliftTabataEnabled: true,
+    squatBicepsEnabled: true,
+    pressBicepsEnabled: false,
+    deadliftBicepsEnabled: true,
   });
   expect(div.querySelector('[name="maxSquat"]').value).toBe('');
   expect(div.querySelector('[name="mainLiftChoice"]:checked').value).toBe('High');
@@ -85,5 +91,8 @@ it('prefills editable generator settings from a template', () => {
   expect(div.querySelector('[name="squatTabataEnabled"]').checked).toBe(true);
   expect(div.querySelector('[name="pressTabataEnabled"]').checked).toBe(false);
   expect(div.querySelector('[name="deadliftTabataEnabled"]').checked).toBe(true);
+  expect(div.querySelector('[name="squatBicepsEnabled"]').checked).toBe(true);
+  expect(div.querySelector('[name="pressBicepsEnabled"]').checked).toBe(false);
+  expect(div.querySelector('[name="deadliftBicepsEnabled"]').checked).toBe(true);
   act(() => root.unmount());
 });

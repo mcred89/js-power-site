@@ -74,6 +74,7 @@ describe('routine exports', () => {
     includeStrongmanDay: false,
     pressWeakPoint: 'Shoulders',
     deadliftWeakPoint: 'Hamstrings',
+    pressBicepsEnabled: true,
   };
 
   it('creates a CSV row for each prescribed movement', () => {
@@ -94,6 +95,13 @@ describe('routine exports', () => {
     expect(markdown).toContain('### Week 1');
     expect(markdown).toContain('#### Day 1: Squat');
     expect(markdown).toContain('- Squat: 325 lb · 4 × 6');
+    expect(markdown).toContain('- Curls · 3 × 5–20');
+  });
+
+  it('omits curls from CSV and Markdown when no biceps days are selected', () => {
+    const noCurls = { ...routine, pressBicepsEnabled: false };
+    expect(routineToCsv(noCurls)).not.toContain('Curls');
+    expect(routineToMarkdown(noCurls)).not.toContain('Curls');
   });
 
   it('labels scheduled deloads in CSV and Markdown without adding one at the end', () => {

@@ -3,6 +3,7 @@ import RadioOrCheckGroup from './RadioOrCheckGroup';
 import NumberInput from './NumberInput';
 import LiftProgressionControls from './LiftProgressionControls';
 import DeloadControls from './DeloadControls';
+import BicepsControls from './BicepsControls';
 import { StrongmanCompetitionEditor } from './StrongmanCompetition';
 import { normalizeStrongmanCompetition } from '../data/strongman';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -57,6 +58,9 @@ const defaultFormState = {
   squatTabataEnabled: false,
   pressTabataEnabled: false,
   deadliftTabataEnabled: false,
+  squatBicepsEnabled: false,
+  pressBicepsEnabled: false,
+  deadliftBicepsEnabled: false,
   needsToFillOutForm: true,
 };
 
@@ -319,6 +323,7 @@ export class RoutineForm extends Component {
             onChange={strongmanCompetition => this.setState({ strongmanCompetition, competitionError: '' })}
           />}
           {this.state.competitionError && <p className="form-error" role="alert">{this.state.competitionError}</p>}
+          <BicepsControls inputs={this.state} onChange={this.handleCheckbox} />
           <fieldset className="event-group">
             <legend className="option-title">Strongman events <span className="optional-label">Optional</span></legend>
             <p className="field-help">Add your own event to any main-lift day.</p>

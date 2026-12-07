@@ -20,7 +20,9 @@ const generatedExerciseRole = (exercise, workout) => {
   if (movement === workout.name || (workout.name === 'Strongman' && movement === 'Strongman day')) return 'primary';
   if (movement === `${workout.name} back-off`) return `backoff:${prescription}`;
   if (accessoryNames[workout.name]?.includes(movement)) return 'accessory';
-  if (workout.name === 'Press' && movement === 'Curls') return 'curls';
+  // Before per-day biceps, only Press curls were generated. Unmarked curls on
+  // other days may be imported/custom work and must survive unrelated updates.
+  if (movement === 'Curls' && (workout.name === 'Press' || exercise.generatedRole === 'biceps')) return 'curls';
   if (typeof movement === 'string' && movement.startsWith('Strongman event: ')) return 'event';
   if (movement === 'Tabata sprints') return 'finisher';
   return null;

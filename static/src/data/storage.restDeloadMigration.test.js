@@ -3,6 +3,7 @@ import { convertDeloadsToRest } from './restDeloadMigration';
 import { DATABASE_VERSION, runDatabaseMigrations } from './storageMigrations';
 import { BACKUP_VERSION, exportBackup, migrateBackup, parseBackup } from './storageBackup';
 import { createImportPlan } from './importBackup';
+import { addBicepsOptions } from './bicepsMigration';
 
 if (!global.structuredClone) global.structuredClone = value => JSON.parse(JSON.stringify(value));
 
@@ -40,8 +41,8 @@ const write = (database, records) => new Promise((resolve, reject) => {
 it('creates a current database with rest-only deload metadata surviving reopen', async () => {
   const factory = new IDBFactory();
   let database = await open(factory, 'new-rest', DATABASE_VERSION);
-  expect(database.version).toBe(26);
-  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: 26 });
+  expect(database.version).toBe(DATABASE_VERSION);
+  expect(await read(database, 'metadata', 'dataSchemaVersion')).toEqual({ key: 'dataSchemaVersion', value: DATABASE_VERSION });
   const routine = convertDeloadsToRest(legacy());
   await write(database, { routines: [routine] });
   database.close();
@@ -68,7 +69,7 @@ it.each([24, 25])('upgrades version %i to zero future deload workouts without lo
   expect(restored.workouts).toEqual(routine.workouts.filter(item => !item.isDeload));
   expect(restored.retiredDeloadWorkouts).toEqual(routine.workouts.filter(item => item.isDeload));
   expect(restored.retiredDeloadWorkouts[0]).toMatchObject({ custom: { keep: true }, exercises: [{ overrides: { weight: 100 } }] });
-  expect(await read(database, 'templates', template.id)).toEqual(template);
+  expect(await read(database, 'templates', template.id)).toEqual(addBicepsOptions(template));
   expect(await read(database, 'archives', archive.id)).toEqual({ ...archive, record: restored });
   expect(await read(database, 'routines', unknown.id)).toEqual(unknown);
   database.close();

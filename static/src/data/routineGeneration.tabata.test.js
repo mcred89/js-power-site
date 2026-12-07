@@ -68,7 +68,7 @@ it('retains the selected finishers through every chained microcycle', () => {
 });
 
 it('exports Tabata after accessories and strongman in CSV and Markdown', () => {
-  const options = { ...inputs, ...allFinishers };
+  const options = { ...inputs, ...allFinishers, pressBicepsEnabled: true };
   const csv = routineToCsv(options).split('\n').filter(row => row.startsWith('"1","1","2","Press",'));
   expect(csv.slice(-3)).toEqual([
     '"1","1","2","Press","Curls","","3 × 5–20"',

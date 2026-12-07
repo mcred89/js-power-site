@@ -15,6 +15,7 @@ const inputs = {
   squatIncrement: '10', pressIncrement: '5', deadliftIncrement: '10',
   pressWeakPoint: 'Triceps', deadliftWeakPoint: 'Back',
   squatTabataEnabled: true, pressTabataEnabled: true, deadliftTabataEnabled: true,
+  pressBicepsEnabled: true,
 };
 const makeRoutine = overrides => createRoutine('profile', 'My plan', { ...inputs, ...overrides });
 const findExercise = (workout, movement) => workout.exercises.find(exercise => exercise.generated.movement === movement);
